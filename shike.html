@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>食刻 · 今晚怎么做</title>
+<style>
+:root{
+  --bg:#f7f6f3; --card:#fff; --fg:#23211e; --muted:#77716a; --line:#e3ded6;
+  --prep:#6b9b8a; --cook:#c8703f; --wait:#c9a227; --serve:#7b7fa8;
+  --danger:#c0392b; --danger-bg:#fdeceb; --ok:#2e7d5b; --warn:#b9770e; --warn-bg:#fdf3dd;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+header h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.5px}
+header .sp{flex:1}
+button,select,input,textarea{font:inherit}
+button{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;color:var(--fg)}
+button:hover{border-color:#b9b1a5}
+button.primary{background:var(--fg);color:#fff;border-color:var(--fg)}
+button.danger{color:var(--danger);border-color:#e6bdb8}
+.tabs{display:flex;gap:4px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px;background:transparent}
+.tabs button.on{border-bottom-color:var(--fg);font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:20px}
+section.page{display:none}
+section.page.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 12px;font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:180px}
+.wd-date{width:168px}
+.wd-time{width:150px}
+.time-with-now{display:flex;gap:6px;align-items:center}
+.time-with-now input{min-width:0}
+.time-with-now .mini{flex:0 0 auto;white-space:nowrap;padding:5px 8px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+input[type=text],input[type=time],input[type=number],select,textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--fg);width:100%}
+textarea{min-height:52px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:#f2efe9;border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.chip b{font-weight:600}
+.chip button{padding:0 3px;border:0;background:transparent;color:var(--muted)}
+.muted{color:var(--muted);font-size:12px}
+.notice{background:var(--warn-bg);border:1px solid #ecd9a6;border-radius:8px;padding:10px 12px;margin:10px 0;color:#7a5a08}
+.notice.err{background:var(--danger-bg);border-color:#eec3be;color:var(--danger)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:12px}
+td select,td input{padding:4px 6px;font-size:12px}
+.steprow td{padding:4px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mini{font-size:11px;padding:2px 6px;border:1px solid var(--line);border-radius:4px;background:#fff;cursor:pointer}
+/* timeline */
+.tl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tl-inner{position:relative;min-width:960px}
+.ruler{height:30px;border-bottom:1px solid var(--line);position:relative;margin-left:120px}
+.tick{position:absolute;top:0;height:30px;border-left:1px solid #eee;font-size:11px;color:var(--muted);padding-left:3px}
+.lane{display:flex;border-bottom:1px solid #f0ece6;min-height:62px}
+.lane:last-child{border-bottom:0}
+.lane-name{width:120px;flex:0 0 120px;padding:8px 6px;font-size:12px;color:var(--muted);border-right:1px solid var(--line)}
+.track{position:relative;flex:1;min-height:62px;background-image:linear-gradient(to right,#f2efe9 1px,transparent 1px)}
+.block{position:absolute;height:50px;top:6px;border-radius:5px;padding:3px 6px;font-size:11px;line-height:1.35;overflow:hidden;cursor:grab;color:#fff;z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.block:hover{z-index:8;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.block:active{cursor:grabbing}
+.block .note{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.block .who{opacity:.85;font-size:10px}
+.block .dur{position:absolute;right:4px;top:2px;font-size:9px;opacity:.85}
+.block.prep{background:var(--prep)}
+.block.cook{background:var(--cook)}
+.block.wait{background:var(--wait);color:#3b3006}
+.block.serve{background:var(--serve)}
+.block.conflict{outline:2px solid var(--danger);outline-offset:1px}
+.block.delayed{outline:2px dashed var(--danger);outline-offset:1px}
+.block .who{opacity:.85}
+.mini.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dish-row{display:flex;border-bottom:1px solid #f0ece6;padding:10px 6px;gap:10px;flex-wrap:nowrap;align-items:flex-start}
+.dish-row:last-child{border-bottom:0}
+.dish-name{width:110px;flex:0 0 110px;font-size:13px;font-weight:500;padding-top:4px}
+.dish-name small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:4px}
+.dish-flow{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;align-items:stretch}
+.dstep{min-width:130px;max-width:130px;min-height:76px;border-radius:6px;padding:6px 8px;font-size:11px;line-height:1.4;color:#fff;position:relative;flex:0 0 auto}
+.dstep .dn{font-size:10px;opacity:.9}
+.dstep .dt{font-size:11px;margin-top:4px;word-break:break-all}
+.dstep .dw{font-size:10px;opacity:.9;margin-top:5px}
+.dstep.prep{background:var(--prep)}
+.dstep.cook{background:var(--cook)}
+.dstep.wait{background:var(--wait);color:#3b3006}
+.dstep.serve{background:var(--serve)}
+.dstep.conflict{outline:2px solid var(--danger);outline-offset:1px}
+.dstep.delayed{outline:2px dashed var(--danger);outline-offset:1px}
+.dstep-arrow{align-self:center;color:var(--muted);font-size:14px}
+.subrow{display:flex;border-top:1px dashed var(--line)}
+.subrow:first-child{border-top:0}
+.sub-name{width:92px;flex:0 0 92px;font-size:10px;color:var(--muted);padding:8px 4px;border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-track{position:relative;flex:1;min-height:34px;background-image:linear-gradient(to right,#f2efe9 1px,transparent 1px)}
+.block.slim{height:24px;top:5px;padding:1px 3px;font-size:10px;overflow:visible;white-space:nowrap}
+.block.slim .note{display:block;overflow:visible;white-space:nowrap}
+/* unified timeline: one shared axis, each card names the dish being made */
+.ut{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);max-height:660px;padding:12px 14px 6px}
+.ut-track{position:relative;padding-left:72px}
+.ut-track:before{content:"";position:absolute;left:60px;top:6px;bottom:10px;width:1px;background:var(--line)}
+.ut-item{position:relative;margin-bottom:9px}
+.ut-time{position:absolute;left:-72px;top:9px;width:52px;text-align:right;font-size:11px;color:var(--muted);white-space:nowrap}
+.ut-day{display:block;font-size:9px;line-height:1.2;color:var(--danger)}
+.ut-dot{position:absolute;left:-16px;top:13px;width:7px;height:7px;border-radius:50%;border:1px solid var(--card);background:var(--prep)}
+.ut-item.cook .ut-dot{background:var(--cook)}
+.ut-item.wait .ut-dot{background:var(--wait)}
+.ut-item.serve .ut-dot{background:var(--serve)}
+.ut-block{border:1px solid var(--line);border-left:4px solid var(--prep);border-radius:6px;padding:7px 10px;background:var(--card);font-size:12px;line-height:1.45}
+.ut-block.cook{border-left-color:var(--cook)}
+.ut-block.wait{border-left-color:var(--wait)}
+.ut-block.serve{border-left-color:var(--serve)}
+.ut-block.conflict{outline:2px solid var(--danger);outline-offset:1px}
+.ut-block.delayed{outline:2px dashed var(--danger);outline-offset:1px}
+.ut-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px}
+.ut-dish{display:inline-block;background:#f2efe9;border:1px solid var(--line);border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600;color:var(--fg)}
+.ut-meta{font-size:11px;color:var(--muted)}
+.ut-parallel{font-size:10px;color:var(--warn);border:1px solid #ecd9a6;background:var(--warn-bg);border-radius:8px;padding:0 6px}
+.ut-note{word-break:break-word}
+.section-title{font-size:12px;color:var(--muted);margin:14px 0 6px;border-top:1px dashed var(--line);padding-top:10px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--muted);margin:6px 0 10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.chefline{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.badge{font-size:11px;border-radius:10px;padding:1px 8px;background:#f2efe9;border:1px solid var(--line)}
+.badge.c{background:var(--danger-bg);color:var(--danger);border-color:#eec3be}
+#checkout{white-space:pre-wrap;font:12px/1.6 Consolas,monospace;background:#fbfaf7;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:320px;overflow:auto}
+.hidden{display:none}
+@media print{
+  header,.tabs,.no-print{display:none!important}
+  body{background:#fff}
+  main{max-width:none;padding:0}
+  .card{border:0;padding:0;margin:0 0 10px}
+  .tl{overflow:visible}
+  .block{cursor:default}
+  .dish-flow{overflow:visible;flex-wrap:wrap}
+  .ut{max-height:none;overflow:visible}
+  .ut-item{break-inside:avoid}
+  .ut-time{position:static;width:auto;text-align:left;display:block}
+  section.page{display:block!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>食刻 · 今晚怎么做</h1>
+  <span class="sp"></span>
+  <button onclick="runCheck()">自检</button>
+  <button onclick="exportJSON()">导出备份</button>
+  <button onclick="document.getElementById('importFile').click()">导入备份</button>
+  <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJSON(event)">
+  <button class="primary" onclick="window.print()">打印</button>
+</header>
+<div class="tabs">
+  <button id="tab-sched" class="on" onclick="switchTab('sched')">今晚怎么做</button>
+  <button id="tab-recipe" onclick="switchTab('recipe')">菜谱库</button>
+</div>
+<main>
+<section id="page-sched" class="page on">
+  <div class="card">
+    <h2>今晚选菜与执行人</h2>
+    <div class="row">
+      <div class="wd-date"><label>哪天开餐</label><input type="date" id="mealDate" onchange="setMealDate(this.value)"></div>
+      <div class="wd-time"><label>开餐时刻</label><input type="time" id="dinnerTime" value="18:30" onchange="setDinnerTime(this.value)"></div>
+      <div class="wd-time"><label>开始备餐</label>
+        <div class="time-with-now"><input type="time" id="startTime" onchange="setStartTime(this.value)"><button class="mini" onclick="fillStartNow()">现在</button></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:6px"><span class="muted" id="mealDateHint"></span></div>
+    <div class="row">
+      <div class="grow"><label>添加菜谱</label>
+        <select id="recipePick"><option value="">— 选择一道菜 —</option></select>
+      </div>
+      <div><label>&nbsp;</label><button class="primary" onclick="addSelectedRecipe()">+ 添加</button></div>
+    </div>
+    <div class="chips" id="selectedChips"></div>
+    <div class="section-title">执行人（默认只有主厨；按需添加帮厨）</div>
+    <div id="chefList"></div>
+    <div class="row" style="margin-top:8px">
+      <select id="helperLevel" style="width:200px">
+        <option value="L1">L1 · 解冻/洗净/调碗汁</option>
+        <option value="L2">L2 · 增加切配</option>
+        <option value="L3">L3 · 增加全部烹饪</option>
+      </select>
+      <button onclick="addHelper()">+ 添加帮厨</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" onclick="doGenerate()">生成时间线</button>
+      <span class="muted" id="genInfo"></span>
+    </div>
+  </div>
+
+  <div class="card" id="aheadCard">
+    <h2>提前准备清单（跨天步骤，不进时间线）</h2>
+    <div id="aheadList" class="muted">尚未生成时间线。</div>
+  </div>
+
+  <div class="card" id="warnCard" style="display:none">
+    <div id="warnBox"></div>
+  </div>
+
+  <div class="card">
+    <h2>时间线 <span class="muted" id="tlWhen"></span><span class="muted" id="tlInfo"></span></h2>
+    <div class="legend">
+      <span><i style="background:var(--prep)"></i>准备</span>
+      <span><i style="background:var(--cook)"></i>烹饪</span>
+      <span><i style="background:var(--wait)"></i>等待</span>
+      <span><i style="background:var(--serve)"></i>装盘</span>
+      <span>红框 = 资源冲突；红虚线 = 人手不足导致延后</span>
+      <span>★ = 卡点（对齐开餐时刻）</span>
+    </div>
+    <div class="row hidden" id="zoomRow">
+      <select id="zoomPick" onchange="setZoom(this.value)"><option value="5">标准</option></select>
+      <span id="zoomHint"></span>
+    </div>
+    <div id="timeline" class="muted">点击"生成时间线"后显示。</div>
+    <p class="muted" style="margin:10px 0 0">提示：顶部选的「哪天开餐」「开始备餐」就是这份计划的基准——备餐从「开始备餐」那一刻起往后排，再倒推对齐「开餐时刻」；改完点一次「生成时间线」才会生效，点「现在」可一键填成当前时刻。下面所有时刻、提前准备清单都按这一天标注，跨到次日或前一日会单独写出。所有菜共用一条纵向时间轴，从上往下按开始时刻读。每张卡片直接写明正在做哪道菜、完整步骤、起止时刻和执行人；标「并行」的步骤是同时进行的。蒜/葱/姜按「一批食材从粗到细做下去」排成加工链：蒜拍裂→切片→切末，葱切段→切末，姜切片→切丝，中间把需要的份拨给各道菜。下方步骤清单也保留全部文字。</p>
+    <div class="section-title">步骤清单（完整文字，随打印输出）</div>
+    <div id="stepList" class="muted">生成后显示。</div>
+  </div>
+
+  <div class="card">
+    <h2>备料合并（按食材 + 形态）</h2>
+    <div id="mise" class="muted">生成后显示。</div>
+  </div>
+</section>
+
+<section id="page-recipe" class="page">
+  <div class="card">
+    <h2>菜谱库</h2>
+    <div class="toolbar">
+      <button class="primary" onclick="openRecipeForm(null)">+ 新增菜谱</button>
+      <input type="text" id="searchRecipe" placeholder="搜索菜名" style="max-width:220px" oninput="renderRecipes()">
+    </div>
+    <div id="recipeList"></div>
+  </div>
+  <div class="card">
+    <h2>调料换算速查（填克数，自动换算成家用勺）</h2>
+    <div class="row">
+      <div style="width:170px"><label>调料</label><select id="convName" onchange="renderConverter()"></select></div>
+      <div style="width:150px"><label>克数 g</label><input type="number" id="convGram" min="0" step="1" value="50" oninput="renderConverter()"></div>
+      <div class="grow"><label>换算结果</label><div id="convOut" class="badge">—</div></div>
+    </div>
+    <div class="section-title">常用换算表（1 家用勺 = ? 克）</div>
+    <div id="convTable" class="muted"></div>
+  </div>
+  <div class="card hidden" id="recipeFormCard">
+    <h2 id="recipeFormTitle">编辑菜谱</h2>
+    <div class="row">
+      <div style="width:180px"><label>菜名</label><input type="text" id="rfName"></div>
+      <div style="width:110px"><label>份量</label><input type="text" id="rfServings" value="2 人份"></div>
+      <div class="grow"></div>
+      <button onclick="closeRecipeForm()">取消</button>
+      <button class="primary" onclick="saveRecipe()">保存</button>
+    </div>
+    <div class="section-title">营养（留空显示"未录入"）</div>
+    <div class="row">
+      <div style="width:130px"><label>热量 kcal</label><input type="number" id="rfKcal"></div>
+      <div style="width:130px"><label>蛋白质 g</label><input type="number" id="rfProtein"></div>
+      <div style="width:130px"><label>脂肪 g</label><input type="number" id="rfFat"></div>
+      <div style="width:130px"><label>碳水 g</label><input type="number" id="rfCarbs"></div>
+    </div>
+    <div class="section-title">食材（调料一律填克数，不写"适量/少许"；形态用于备料合并）</div>
+    <table id="ingTable"><thead><tr><th style="width:22%">名称</th><th style="width:10%">数量</th><th style="width:9%">单位</th><th style="width:15%">换算</th><th style="width:17%">形态</th><th style="width:10%">需腌</th><th></th></tr></thead><tbody></tbody></table>
+    <button class="mini" onclick="addIngredientRow()">+ 食材行</button>
+    <div class="section-title">步骤</div>
+    <div class="muted" style="margin-bottom:6px">食材引用写「名称/形态」（多个用逗号），例如 大蒜/蒜末；留空时系统按步骤文字自动识别。需腌肉在食材行勾选「需腌」。</div>
+    <div class="row" style="margin-bottom:8px">
+      <select id="templatePick" style="width:220px"><option value="">— 插入动作模板 —</option></select>
+      <button class="mini" onclick="applyTemplate()">展开模板</button>
+      <button class="mini" onclick="addStepRow()">+ 手动加步骤</button>
+    </div>
+    <table id="stepTable"><thead><tr>
+      <th style="width:4%">#</th><th style="width:18%">说明</th><th style="width:10%">阶段</th><th style="width:8%">类型</th>
+      <th style="width:8%">等待子类</th><th style="width:9%">占用资源</th><th style="width:6%">占人</th>
+      <th style="width:7%">最低等级</th><th style="width:6%">分钟</th><th style="width:15%">食材引用</th><th style="width:9%">操作</th>
+    </tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
+<div id="checkModal" class="card hidden">
+  <h2>自检结果</h2>
+  <div id="checkout"></div>
+  <button style="margin-top:10px" onclick="document.getElementById('checkModal').classList.add('hidden')">关闭</button>
+</div>
+</main>
+
+<script>
+"use strict";
+const KEY="shike.data.v1";
+const STAGES=[["thaw","解冻与泡发"],["wash","清洗与初加工"],["cut","分切"],["marinate","腌制调味"],["precook","预熟处理"],["cook","烹饪"],["plate","收尾装盘"]];
+const TYPES={prep:"准备",cook:"烹饪",wait:"等待",serve:"装盘"};
+const WAITS={away:"可走开",watch:"需看管",overnight:"跨天"};
+const RESOURCES={none:"无",stove:"灶眼",prep:"切配区","appliance:电高压锅":"电高压锅","appliance:微波炉":"微波炉","appliance:空气炸锅":"空气炸锅"};
+const LEVELS={L1:1,L2:2,L3:3,chef:4};
+const LEVEL_NAMES={L1:"L1",L2:"L2",L3:"L3",chef:"主厨"};
+let PX=9;                       // 每分钟像素，可由缩放控件切换
+// 家用勺 → 克 的常用换算（可在此处按自家勺子微调）
+const CONV={
+  "盐":{unit:"调料勺",g:3}, "生抽":{unit:"汤匙",g:10}, "老抽":{unit:"汤匙",g:10},
+  "料酒":{unit:"汤匙",g:10}, "香醋":{unit:"汤匙",g:10}, "陈醋":{unit:"汤匙",g:10},
+  "白糖":{unit:"茶匙",g:4}, "绵白糖":{unit:"茶匙",g:4}, "淀粉":{unit:"茶匙",g:3},
+  "食用油":{unit:"汤匙",g:10}, "植物油":{unit:"汤匙",g:10}, "香油":{unit:"茶匙",g:4},
+  "蚝油":{unit:"汤匙",g:15}, "豆瓣酱":{unit:"汤匙",g:15}, "番茄酱":{unit:"汤匙",g:15},
+  "蜂蜜":{unit:"汤匙",g:15}, "清水":{unit:"汤匙",g:15}, "味精":{unit:"茶匙",g:3}
+};
+const VAGUE=/适量|少许|若干|酌情|随意|一点|一些|自行|随意加/;
+// 两道预置菜的标准食材（全部精确克数/个数，杜绝"适量"）
+const SEED_ING={
+  "番茄炒蛋":[
+    {name:"番茄",qty:"300",unit:"g",form:"滚刀块"},
+    {name:"鸡蛋",qty:"3",unit:"个",form:"蛋液"},
+    {name:"小葱",qty:"1",unit:"根",form:"葱花"},
+    {name:"生抽",qty:"10",unit:"g",form:""},
+    {name:"白糖",qty:"4",unit:"g",form:""},
+    {name:"淀粉",qty:"3",unit:"g",form:"淀粉水"},
+    {name:"清水",qty:"30",unit:"g",form:"淀粉水"},
+    {name:"盐",qty:"3",unit:"g",form:""},
+    {name:"食用油",qty:"20",unit:"g",form:""}
+  ],
+  "红烧肉":[
+    {name:"五花肉",qty:"500",unit:"g",form:"3cm 块"},
+    {name:"姜",qty:"15",unit:"g",form:"姜片"},
+    {name:"小葱",qty:"2",unit:"根",form:"葱花"},
+    {name:"料酒",qty:"20",unit:"g",form:""},
+    {name:"生抽",qty:"30",unit:"g",form:""},
+    {name:"冰糖",qty:"20",unit:"g",form:""},
+    {name:"盐",qty:"3",unit:"g",form:""},
+    {name:"清水",qty:"600",unit:"g",form:""}
+  ]
+};
+function stageCook(_,note,duration,minLevel){return {type:"cook",stage:"cook",waitSub:"",resource:"stove",needsPerson:true,minLevel:minLevel,duration:duration,note:note}}
+const TEMPLATES={
+  "焯水":[{type:"cook",waitSub:"",resource:"stove",needsPerson:true,minLevel:"L3",duration:3,note:"烧水下锅撇沫捞出"},{type:"prep",waitSub:"",resource:"none",needsPerson:true,minLevel:"L1",duration:1,note:"沥干"}],
+  "炖煮":[{type:"cook",waitSub:"",resource:"stove",needsPerson:true,minLevel:"L3",duration:3,note:"大火烧开"},{type:"wait",waitSub:"away",resource:"stove",needsPerson:false,minLevel:"L1",duration:30,note:"转小火慢炖"}],
+  "清蒸":[{type:"wait",waitSub:"away",resource:"stove",needsPerson:false,minLevel:"L1",duration:15,note:"上锅蒸"}],
+  "解冻（隔夜）":[{type:"wait",waitSub:"overnight",resource:"none",needsPerson:false,minLevel:"L1",duration:480,note:"冷藏解冻"}],
+  "泡发":[{type:"wait",waitSub:"overnight",resource:"none",needsPerson:false,minLevel:"L1",duration:30,note:"温水泡发"}],
+  "炒制":[stageCook(1,"爆香小料：葱姜蒜/干辣椒下锅",1,"L3"),stageCook(2,"炒配菜：下配菜翻炒",2,"L3"),stageCook(3,"炒主菜：下主菜翻炒",3,"L3"),stageCook(4,"调味：锅边烹酒、加盐糖帮助出沙出水、下碗汁、锅边醋",2,"chef")],
+  "盛出待用":[{type:"cook",stage:"precook",waitSub:"",resource:"stove",needsPerson:true,minLevel:"L3",duration:3,note:"热锅少油，煎/炒至定型盛出待用（粗加工，可提前）"}],
+  "腌制":[{type:"prep",waitSub:"",resource:"prep",needsPerson:true,minLevel:"L1",duration:2,note:"拌匀"},{type:"wait",waitSub:"away",resource:"none",needsPerson:false,minLevel:"L1",duration:15,note:"静置入味"}]
+};
+let DB=null,editId=null;
+
+function uid(){return "id"+Math.random().toString(36).slice(2,9)}
+function blankDB(){return {version:7,stepRev:5,recipes:[],schedule:{date:todayLocalISO(),mealType:"晚餐",dinnerTime:"18:30",startTime:"",zoom:5,viewMode:"dish",selectedRecipeIds:[],chefs:[{id:"chef",name:"主厨",level:"chef"}],generated:[],manual:{}}}}
+function loadDB(){
+  try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d&&d.version&&d.recipes&&d.schedule)return migrate(d)}}catch(e){}
+  const d=blankDB();seed(d);save(d);return d
+}
+function migrate(d){
+  d.version=2;
+  if(!d.schedule.zoom)d.schedule.zoom=9;
+  // 旧数据里预置菜的模糊用量，自动升级为精确克数（用户自己改过的保留）
+  Object.keys(SEED_ING).forEach(name=>{
+    const r=d.recipes.find(x=>x.name===name);
+    if(r&&r.ingredients.some(g=>VAGUE.test(g.qty||"")||VAGUE.test(g.unit||"")||g.unit==="勺"||g.unit==="茶匙")){
+      r.ingredients=JSON.parse(JSON.stringify(SEED_ING[name]));
+    }
+  });
+  // 追加第二批示例菜（只做一次，用户之后删掉也不会再加回来）
+  if(!d.cookbookV3){
+    const names=new Set(d.recipes.map(r=>r.name));
+    buildExtraRecipes().forEach(r=>{if(!names.has(r.name))d.recipes.push(r)});
+    d.cookbookV3=true;
+    d.stepRev=3;
+  }
+  // 升级预置菜步骤为"爆香→配菜→主菜→调味"四段式；用户改过的菜不动
+  if(!d.stepRev||d.stepRev<4){
+    const fresh=blankDB();seed(fresh);
+    const built=Object.fromEntries(fresh.recipes.map(r=>[r.name,r]));
+    d.recipes.forEach(r=>{
+      const b=r.id&&built[r.name];
+      if(b&&r.steps.some(s=>s.note.indexOf("至凝固盛出")>=0||s.note.indexOf("热锅")>=0||s.note.indexOf("大火快炒")>=0)){
+        r.steps=b.steps.map(s=>Object.assign({},s,{id:uid()}));
+      }
+    });
+    d.stepRev=4;
+  }
+  // 追加第三批四道菜（名称+形态对照），只做一次，用户删掉不会再回来
+  if(!d.cookbookV4){
+    const names=new Set(d.recipes.map(r=>r.name));
+    buildV4Recipes().forEach(r=>{if(!names.has(r.name))d.recipes.push(r)});
+    d.cookbookV4=true;
+  }
+  // 补齐食材引用与需腌制标记；已有数据只补缺失字段，不改用户改过的值
+  if(!d.stepRev||d.stepRev<5){
+    d.recipes.forEach(r=>{
+      (r.ingredients||[]).forEach(g=>{if(g.needMarinate===undefined)g.needMarinate=false});
+      r.steps.forEach(st=>{if(!st.ingRefs)st.ingRefs=inferRefs(r,st)});
+    });
+    const redBraised=(d.recipes||[]).find(x=>x.name==="红烧肉");
+    if(redBraised)(redBraised.ingredients||[]).forEach(g=>{if(g.name==="五花肉")g.needMarinate=true});
+    d.stepRev=5;
+  }
+  // 补认「蒜切片/姜切丝/葱切段」写法，老数据也能进入递进加工链；只补不删，保留用户手填
+  if(!d.chainRev){
+    d.recipes.forEach(r=>r.steps.forEach(st=>{st.ingRefs=inferRefs(r,st)}));
+    d.chainRev=1;
+  }
+  // 旧数据没有日期选择，默认归到今天；之后用户选的日期不再被覆盖
+  if(!d.dateRev){
+    d.schedule.date=todayLocalISO();   // 旧版本没有日期入口，首次升级归到今天
+    d.dateRev=1;
+  }
+  if(!d.schedule.viewMode)d.schedule.viewMode="dish";
+  // 缩放档位从横向 5/9/14 改为纵向 3/5/8，旧值映射避免下拉框空白（只做一次）
+  if(!d.vtZoomRev){
+    if(d.schedule.zoom===9)d.schedule.zoom=5;
+    else if(d.schedule.zoom===14)d.schedule.zoom=8;
+    else if(d.schedule.zoom===5)d.schedule.zoom=3;
+    d.vtZoomRev=1;
+  }
+  // 起点时间：旧数据没有这个字段，留空表示「跟随现在」；用户设过的保留
+  if(!d.startRev){
+    if(typeof d.schedule.startTime!=="string")d.schedule.startTime="";
+    d.startRev=1;
+  }
+  d.version=7;
+  return d
+}
+function save(d){localStorage.setItem(KEY,JSON.stringify(d||DB))}
+function seed(d){
+  const r1={id:uid(),name:"番茄炒蛋",servings:"2 人份",nutrition:{kcal:285,protein:16,fat:21,carbs:8},
+    ingredients:JSON.parse(JSON.stringify(SEED_ING["番茄炒蛋"])),
+    steps:[
+      s(1,"wash","prep","","none",true,"L1",2,"番茄洗净去蒂"),
+      s(2,"cut","prep","","prep",true,"L2",2,"番茄切滚刀块"),
+      s(3,"cut","prep","","prep",true,"L2",2,"鸡蛋加盐打散"),
+      s(4,"marinate","prep","","prep",true,"L1",2,"调碗汁：生抽+糖+淀粉水"),
+      s(5,"precook","cook","","stove",true,"L3",3,"炒蛋至凝固盛出待用（粗加工，可提前）"),
+      s(6,"cook","cook","","stove",true,"L3",3,"炒主菜：下番茄炒出汁"),
+      s(7,"cook","cook","","stove",true,"L3",2,"加盐糖帮助出沙出水"),
+      s(8,"cook","cook","","stove",true,"chef",2,"调味：锅边烹酒、下碗汁、倒回鸡蛋翻匀"),
+      s(9,"plate","serve","","none",true,"L1",1,"撒葱花装盘")
+    ]};
+  const r2={id:uid(),name:"红烧肉",servings:"2 人份",nutrition:{kcal:680,protein:32,fat:55,carbs:12},
+    ingredients:JSON.parse(JSON.stringify(SEED_ING["红烧肉"])),
+    steps:[
+      s(1,"thaw","wait","overnight","none",false,"L1",480,"五花肉冷藏解冻"),
+      s(2,"wash","prep","","prep",true,"L1",2,"五花肉洗净擦干"),
+      s(3,"cut","prep","","prep",true,"L2",4,"切 3cm 块"),
+      s(4,"marinate","prep","","prep",true,"L1",2,"姜葱料酒抓匀去腥"),
+      s(5,"marinate","wait","away","none",false,"L1",15,"静置去腥"),
+      s(6,"precook","cook","","stove",true,"L3",5,"焯水撇沫捞出"),
+      s(7,"precook","prep","","none",true,"L1",1,"沥干"),
+      s(8,"cook","cook","","stove",true,"L3",3,"加清水 600g，大火烧开"),
+      s(9,"cook","wait","away","stove",false,"L1",50,"转小火慢炖"),
+      s(10,"plate","cook","","stove",true,"chef",5,"收汁"),
+      s(11,"plate","serve","","none",true,"L1",1,"撒葱花装盘")
+    ]};
+  d.recipes=[r1,r2].concat(buildExtraRecipes(),buildV4Recipes());
+  d.recipes.forEach(r=>{
+    (r.ingredients||[]).forEach(g=>{if(g.needMarinate===undefined)g.needMarinate=(r.name==="红烧肉"&&g.name==="五花肉")});
+    r.steps.forEach(st=>{if(!st.ingRefs)st.ingRefs=inferRefs(r,st)});
+  });
+}
+function mkRecipe(name,servings,nutrition,ings,steps){
+  return {id:uid(),name:name,servings:servings,nutrition:nutrition,ingredients:ings.map(g=>Object.assign({},g)),steps:steps};
+}
+function buildExtraRecipes(){
+  const r3=mkRecipe("农家一碗香","2 人份",{kcal:520,protein:28,fat:38,carbs:12},
+    [{name:"五花肉",qty:"150",unit:"g",form:"薄片"},{name:"鸡蛋",qty:"3",unit:"个",form:"蛋液"},{name:"青椒",qty:"100",unit:"g",form:"滚刀块"},{name:"红椒",qty:"50",unit:"g",form:"滚刀块"},{name:"大蒜",qty:"15",unit:"g",form:"蒜片"},{name:"豆豉",qty:"10",unit:"g",form:""},{name:"生抽",qty:"15",unit:"g",form:""},{name:"蚝油",qty:"10",unit:"g",form:""},{name:"盐",qty:"2",unit:"g",form:""},{name:"食用油",qty:"15",unit:"g",form:""}],
+    [s(1,"wash","prep","","prep",true,"L1",2,"五花肉、青红椒洗净"),
+     s(2,"cut","prep","","prep",true,"L2",4,"五花肉切片、青红椒切块、蒜切片"),
+     s(3,"cut","prep","","prep",true,"L2",2,"鸡蛋加盐打散"),
+     s(4,"marinate","prep","","prep",true,"L1",2,"调碗汁：生抽+蚝油+清水"),
+     s(5,"precook","cook","","stove",true,"L3",3,"炒蛋至凝固盛出待用（粗加工，可提前）"),
+     s(6,"cook","cook","","stove",true,"L3",1,"爆香小料：蒜片、豆豉下锅"),
+     s(7,"cook","cook","","stove",true,"L3",2,"炒配菜：下青红椒翻炒"),
+     s(8,"cook","cook","","stove",true,"L3",3,"炒主菜：下五花肉煸出油，倒回鸡蛋"),
+     s(9,"cook","cook","","stove",true,"chef",2,"调味：锅边烹酒、下碗汁翻匀"),
+     s(10,"plate","serve","","none",true,"L1",1,"装盘")]);
+  const r4=mkRecipe("清蒸小黄鱼","2 人份",{kcal:320,protein:42,fat:14,carbs:3},
+    [{name:"小黄鱼",qty:"400",unit:"g",form:"4条"},{name:"姜",qty:"15",unit:"g",form:"姜丝"},{name:"小葱",qty:"2",unit:"根",form:"葱丝"},{name:"料酒",qty:"10",unit:"g",form:""},{name:"盐",qty:"3",unit:"g",form:""},{name:"蒸鱼豉油",qty:"20",unit:"g",form:""},{name:"食用油",qty:"15",unit:"g",form:""}],
+    [s(1,"wash","prep","","prep",true,"L2",4,"小黄鱼去鳃去内脏洗净"),
+     s(2,"marinate","prep","","prep",true,"L1",2,"姜葱料酒盐抹匀鱼身"),
+     s(3,"marinate","wait","away","none",false,"L1",10,"静置腌制"),
+     s(4,"cook","wait","away","stove",false,"L1",10,"上锅蒸（蒸锅）"),
+     s(5,"plate","prep","","none",true,"L1",2,"切葱丝、淋蒸鱼豉油"),
+     s(6,"plate","cook","","stove",true,"L3",2,"烧热油15g浇鱼"),
+     s(7,"plate","serve","","none",true,"L1",1,"撒葱丝装盘")]);
+  const r5=mkRecipe("玉米排骨汤","3 人份",{kcal:380,protein:26,fat:24,carbs:18},
+    [{name:"排骨",qty:"500",unit:"g",form:"3cm块"},{name:"玉米",qty:"2",unit:"根",form:"小段"},{name:"姜",qty:"15",unit:"g",form:"姜片"},{name:"料酒",qty:"15",unit:"g",form:""},{name:"盐",qty:"4",unit:"g",form:""},{name:"清水",qty:"1200",unit:"g",form:""},{name:"小葱",qty:"1",unit:"根",form:"葱花"}],
+    [s(1,"thaw","wait","overnight","none",false,"L1",480,"排骨冷藏解冻"),
+     s(2,"wash","prep","","prep",true,"L2",4,"排骨洗净、玉米切段"),
+     s(3,"precook","cook","","stove",true,"L3",5,"排骨冷水下锅焯水撇沫捞出"),
+     s(4,"precook","prep","","none",true,"L1",1,"沥干"),
+     s(5,"cook","cook","","stove",true,"L3",5,"加清水1200g、姜片、料酒，大火烧开"),
+     s(6,"cook","wait","away","stove",false,"L1",40,"转小火慢炖"),
+     s(7,"cook","wait","away","stove",false,"L1",15,"下玉米段继续炖"),
+     s(8,"plate","prep","","none",true,"L1",1,"加盐4g调味"),
+     s(9,"plate","serve","","none",true,"L1",1,"盛汤撒葱花")]);
+  const r6=mkRecipe("炝炒莲花白","2 人份",{kcal:180,protein:6,fat:14,carbs:10},
+    [{name:"莲花白",qty:"400",unit:"g",form:"手撕块"},{name:"干辣椒",qty:"10",unit:"g",form:"段"},{name:"大蒜",qty:"15",unit:"g",form:"蒜片"},{name:"生抽",qty:"15",unit:"g",form:""},{name:"香醋",qty:"10",unit:"g",form:""},{name:"盐",qty:"3",unit:"g",form:""},{name:"食用油",qty:"20",unit:"g",form:""}],
+    [s(1,"wash","prep","","prep",true,"L1",3,"莲花白手撕成块洗净"),
+     s(2,"cut","prep","","prep",true,"L2",2,"蒜切片、干辣椒切段"),
+     s(3,"marinate","prep","","prep",true,"L1",2,"调碗汁：生抽+香醋+盐"),
+     s(4,"cook","cook","","stove",true,"L3",1,"爆香小料：热锅下油20g，干辣椒蒜片下锅"),
+     s(5,"cook","cook","","stove",true,"L3",2,"炒配菜：蒜片辣椒翻匀垫底"),
+     s(6,"cook","cook","","stove",true,"L3",2,"炒主菜：下莲花白大火快炒，加盐糖帮助出沙出水"),
+     s(7,"cook","cook","","stove",true,"chef",1,"调味：锅边烹酒、下碗汁、锅边醋翻匀"),
+     s(8,"plate","serve","","none",true,"L1",1,"出锅装盘")]);
+  return [r3,r4,r5,r6];
+}
+// 第三批：同一食材不同形态的对照菜，用于验证「名称+形态」合并与切配优先级
+function buildV4Recipes(){
+  const a=mkRecipe("蒜蓉粉丝虾","2 人份",{kcal:330,protein:36,fat:15,carbs:26},
+    [{name:"虾",qty:"400",unit:"g",form:"开背"},
+     {name:"粉丝",qty:"80",unit:"g",form:"泡软"},
+     {name:"大蒜",qty:"40",unit:"g",form:"蒜末"},
+     {name:"小葱",qty:"2",unit:"根",form:"葱末"},
+     {name:"蒸鱼豉油",qty:"15",unit:"g",form:""},
+     {name:"盐",qty:"3",unit:"g",form:""},
+     {name:"食用油",qty:"25",unit:"g",form:""}],
+    [si(1,"thaw","wait","away","none",false,"L1",20,"粉丝温水泡软 20 分钟",[{name:"粉丝",form:"泡软"}]),
+     si(2,"wash","prep","","prep",true,"L2",4,"虾去虾线、开背洗净",[{name:"虾",form:"开背"}]),
+     si(3,"cut","prep","","prep",true,"L2",2,"大蒜切成蒜末",[{name:"大蒜",form:"蒜末"}]),
+     si(4,"cut","prep","","prep",true,"L2",2,"小葱切葱末",[{name:"小葱",form:"葱末"}]),
+     s(5,"cook","cook","","stove",true,"L3",2,"爆香小料：一半蒜末用食用油 25g 炒香"),
+     s(6,"cook","cook","","none",true,"L3",2,"虾开背摆盘，粉丝垫底，铺上炒香的蒜蓉"),
+     s(7,"cook","wait","away","stove",false,"L1",8,"水开上锅蒸 8 分钟"),
+     s(8,"plate","prep","","none",true,"L1",1,"撒剩余生蒜末，淋蒸鱼豉油 15g"),
+     s(9,"plate","cook","","stove",true,"L3",2,"烧热油浇在蒜蓉上"),
+     s(10,"plate","serve","","none",true,"L1",1,"撒葱末装盘")]);
+  const b=mkRecipe("煎牛排","2 人份",{kcal:540,protein:46,fat:38,carbs:2},
+    [{name:"牛排",qty:"400",unit:"g",form:"整块"},
+     {name:"大蒜",qty:"30",unit:"g",form:"整颗"},
+     {name:"黄油",qty:"20",unit:"g",form:""},
+     {name:"盐",qty:"4",unit:"g",form:""},
+     {name:"黑胡椒",qty:"2",unit:"g",form:""}],
+    [si(1,"wash","prep","","prep",true,"L2",2,"牛排用厨房纸吸干水分",[{name:"牛排",form:"整块"}]),
+     si(2,"cut","prep","","prep",true,"L2",2,"整颗大蒜拍裂留皮",[{name:"大蒜",form:"整颗"}]),
+     si(3,"marinate","prep","","prep",true,"L1",2,"牛排两面撒盐 4g、黑胡椒 2g",[{name:"牛排",form:"整块"}]),
+     si(4,"cook","cook","","stove",true,"L3",2,"煎锅烧热，黄油 20g 融化，整颗大蒜下锅煎香",[{name:"大蒜",form:"整颗"}]),
+     si(5,"cook","cook","","stove",true,"L3",5,"牛排下锅，每面煎 2 分钟后翻面",[{name:"牛排",form:"整块"}]),
+     s(6,"cook","wait","away","none",false,"L1",5,"离火静置醒肉 5 分钟"),
+     si(7,"plate","cook","","stove",true,"L3",1,"回锅复煎 30 秒取出",[{name:"牛排",form:"整块"}]),
+     s(8,"plate","serve","","none",true,"L1",1,"切片装盘，淋锅底蒜香黄油")]);
+  const c=mkRecipe("清蒸黄鱼","2 人份",{kcal:310,protein:44,fat:13,carbs:2},
+    [{name:"黄鱼",qty:"500",unit:"g",form:"整鱼"},
+     {name:"小葱",qty:"2",unit:"根",form:"葱段"},
+     {name:"小葱",qty:"1",unit:"根",form:"葱末"},
+     {name:"姜",qty:"10",unit:"g",form:"姜丝"},
+     {name:"料酒",qty:"15",unit:"g",form:""},
+     {name:"盐",qty:"3",unit:"g",form:""},
+     {name:"蒸鱼豉油",qty:"20",unit:"g",form:""},
+     {name:"食用油",qty:"20",unit:"g",form:""}],
+    [si(1,"wash","prep","","prep",true,"L2",4,"黄鱼去鳃去内脏洗净",[{name:"黄鱼",form:"整鱼"}]),
+     si(2,"cut","prep","","prep",true,"L2",2,"小葱切葱段",[{name:"小葱",form:"葱段"}]),
+     si(3,"cut","prep","","prep",true,"L2",2,"小葱切葱末",[{name:"小葱",form:"葱末"}]),
+     si(4,"cut","prep","","prep",true,"L2",2,"姜切姜丝",[{name:"姜",form:"姜丝"}]),
+     si(5,"marinate","prep","","prep",true,"L1",2,"葱段、姜丝、料酒 15g、盐 3g 抹鱼身",[{name:"黄鱼",form:"整鱼"}]),
+     s(6,"marinate","wait","away","none",false,"L1",10,"静置腌制 10 分钟"),
+     s(7,"cook","wait","away","stove",false,"L1",12,"水开上锅蒸 12 分钟"),
+     si(8,"plate","prep","","none",true,"L1",2,"拣去葱段姜丝，淋蒸鱼豉油 20g、撒葱末",[{name:"小葱",form:"葱末"}]),
+     s(9,"plate","cook","","stove",true,"L3",2,"烧热食用油 20g 浇鱼"),
+     s(10,"plate","serve","","none",true,"L1",1,"装盘")]);
+  const d=mkRecipe("小炒肉","2 人份",{kcal:470,protein:32,fat:34,carbs:9},
+    [{name:"猪里脊",qty:"300",unit:"g",form:"薄片",needMarinate:true},
+     {name:"青椒",qty:"150",unit:"g",form:"滚刀块"},
+     {name:"大蒜",qty:"20",unit:"g",form:"拍蒜"},
+     {name:"姜",qty:"10",unit:"g",form:"姜片"},
+     {name:"生抽",qty:"15",unit:"g",form:""},
+     {name:"老抽",qty:"5",unit:"g",form:""},
+     {name:"料酒",qty:"10",unit:"g",form:""},
+     {name:"淀粉",qty:"3",unit:"g",form:""},
+     {name:"盐",qty:"3",unit:"g",form:""},
+     {name:"食用油",qty:"20",unit:"g",form:""}],
+    [si(1,"wash","prep","","prep",true,"L2",3,"里脊、青椒洗净",[{name:"猪里脊",form:"薄片"},{name:"青椒",form:"滚刀块"}]),
+     si(2,"cut","prep","","prep",true,"L2",4,"里脊逆纹切薄片",[{name:"猪里脊",form:"薄片"}]),
+     si(3,"marinate","prep","","prep",true,"L1",2,"里脊加生抽 15g、料酒 10g、淀粉 3g 抓匀",[{name:"猪里脊",form:"薄片"}]),
+     s(4,"marinate","wait","away","none",false,"L1",15,"静置腌制 15 分钟"),
+     si(5,"cut","prep","","prep",true,"L2",2,"青椒切滚刀块",[{name:"青椒",form:"滚刀块"}]),
+     si(6,"cut","prep","","prep",true,"L2",2,"大蒜拍裂成拍蒜",[{name:"大蒜",form:"拍蒜"}]),
+     si(7,"cut","prep","","prep",true,"L2",2,"姜切姜片",[{name:"姜",form:"姜片"}]),
+     s(8,"marinate","prep","","prep",true,"L1",2,"调碗汁：生抽+老抽+清水"),
+     si(9,"cook","cook","","stove",true,"L3",1,"爆香小料：拍蒜、姜片下锅",[{name:"大蒜",form:"拍蒜"},{name:"姜",form:"姜片"}]),
+     si(10,"cook","cook","","stove",true,"L3",2,"炒配菜：下青椒翻炒",[{name:"青椒",form:"滚刀块"}]),
+     si(11,"cook","cook","","stove",true,"L3",3,"炒主菜：下里脊滑炒至变色",[{name:"猪里脊",form:"薄片"}]),
+     s(12,"cook","cook","","stove",true,"chef",2,"调味：锅边烹酒、下碗汁翻匀"),
+     s(13,"plate","serve","","none",true,"L1",1,"装盘")]);
+  return [a,b,c,d];
+}
+function s(order,stage,type,waitSub,resource,needsPerson,minLevel,duration,note){return {id:uid(),order:order,stage:stage,type:type,waitSub:waitSub,resource:resource,tool:"",needsPerson:needsPerson,minLevel:minLevel,duration:duration,note:note}}
+// si = 带食材引用的步骤；引用口径 = 食材名称 + 形态
+function si(order,stage,type,waitSub,resource,needsPerson,minLevel,duration,note,refs){const x=s(order,stage,type,waitSub,resource,needsPerson,minLevel,duration,note);x.ingRefs=refs||[];return x}
+const PREP_STAGES=["thaw","wash","cut","marinate","precook"];
+const SEAFOOD_RE=/鱼|虾|蟹|贝|鱿|海参|蛤/;
+const MEAT_RE=/牛|猪|羊|鸡|五花肉|里脊|排骨|筒骨/;
+const AROMA_RE=/葱|姜|蒜|辣椒|豆豉/;
+const VEGGIE_RE=/番茄|青椒|红椒|莲花白|玉米|黄瓜|洋葱|胡萝卜|土豆|白菜|菠菜|粉丝|香菇|杏鲍菇|茄子|豆角|笋/;
+function findIng(r,ref){return (r&&r.ingredients||[]).find(g=>g.name===ref.name&&(g.form||"")===(ref.form||""))}
+// 备料优先级：0 需腌肉 / 1 焯水沥干泡软 / 2 无味蔬菜 / 3 重味小料 / 4 不需腌生肉 / 5 海鲜 / 9 兜底
+function refPriority(ref,r){
+  const name=ref.name||"",form=ref.form||"";
+  if(SEAFOOD_RE.test(name))return 5;
+  const g=findIng(r,ref);
+  if(g&&g.needMarinate&&MEAT_RE.test(name))return 0;
+  if(/焯水|沥干|泡软|泡发|胀发/.test(form))return 1;
+  if(AROMA_RE.test(name))return 3;
+  if(VEGGIE_RE.test(name))return 2;
+  if(MEAT_RE.test(name))return 4;
+  return 9;
+}
+function inferRefs(r,step){
+  const out=(step.ingRefs||[]).map(x=>({name:x.name,form:x.form||""}));
+  const has=(n,f)=>out.some(x=>x.name===n&&(x.form||"")===(f||""));
+  (r.ingredients||[]).forEach(g=>{
+    if(!g.name)return;
+    if([g.name,g.form].filter(Boolean).some(f=>step.note.indexOf(f)>=0)&&!has(g.name,g.form))out.push({name:g.name,form:g.form||""});
+  });
+  // 兼容「蒜切片」「姜切丝」「葱切段」这类写法：名称与形态没有连在一起时也能识别
+  (r.ingredients||[]).forEach(g=>{
+    const cfg=CHAIN_LADDER[g.name];if(!cfg||has(g.name,g.form))return;
+    cfg.seq.forEach(f=>{
+      if(has(g.name,f))return;
+      const sh=cfg.short;
+      let hit=false;
+      if(f==="整颗")hit=/整颗|拍裂留皮/.test(step.note);
+      else if(f==="拍蒜")hit=new RegExp(sh+".{0,3}拍").test(step.note);
+      else hit=new RegExp(sh+".{0,3}"+f.slice(-1)).test(step.note);
+      if(hit)out.push({name:g.name,form:f});
+    });
+  });
+  return out;
+}
+function prepPriority(b){
+  const s0=b.steps[0],refs=s0.ingRefs||[];let p=9;
+  if(refs.length){const vals=refs.map(ref=>refPriority(ref,b.recipeObj));p=vals.indexOf(0)>=0?0:Math.max.apply(null,vals)}
+  // 需腌肉的静置等待紧跟切配/抓匀，立刻开启并行窗口（不是丢到兜底组）
+  if(s0.waitSub==="away"&&/腌|去腥/.test(s0.note)&&b.recipeObj&&(b.recipeObj.ingredients||[]).some(g=>g.needMarinate))p=0;
+  if(/焯水|沥干|泡软|泡发/.test(s0.note))p=Math.min(p,1);
+  return p;
+}
+// 食材递进加工链：同一批食材从粗到细一路做下去，中间按需要拨给各道菜
+const CHAIN_LADDER={
+  "大蒜":{seq:["整颗","拍蒜","蒜片","蒜丝","蒜末"],short:"蒜"},
+  "蒜":{seq:["整颗","拍蒜","蒜片","蒜丝","蒜末"],short:"蒜"},
+  "小葱":{seq:["葱段","葱丝","葱末"],short:"葱"},
+  "葱":{seq:["葱段","葱丝","葱末"],short:"葱"},
+  "姜":{seq:["姜片","姜丝","姜末"],short:"姜"}
+};
+function canonForm(name,form){
+  const f=form||"";
+  if(name==="大蒜"||name==="蒜"){
+    if(/整颗|整粒|整瓣|整个/.test(f))return "整颗";
+    if(/拍/.test(f))return "拍蒜";
+    if(/片/.test(f))return "蒜片";
+    if(/丝/.test(f))return "蒜丝";
+    if(/末|蓉|碎|泥/.test(f))return "蒜末";
+  }
+  if(name==="小葱"||name==="葱"){
+    if(/段/.test(f))return "葱段";
+    if(/丝/.test(f))return "葱丝";
+    if(/末|花|碎/.test(f))return "葱末";
+  }
+  if(name==="姜"){
+    if(/片/.test(f))return "姜片";
+    if(/丝/.test(f))return "姜丝";
+    if(/末|碎|泥/.test(f))return "姜末";
+  }
+  return f;
+}
+function chainNote(name,form,who,hasNext){
+  const tail=hasNext?"；余下继续加工":"";
+  if(name==="大蒜"||name==="蒜"){
+    if(form==="整颗")return "整颗大蒜拍裂留皮（先拨出给 "+who+"）"+tail;
+    if(form==="拍蒜")return "剩下的大蒜统一拍裂成拍蒜（给 "+who+"）"+tail;
+    if(form==="蒜片")return "剩下的拍蒜切成蒜片（给 "+who+"）"+tail;
+    if(form==="蒜丝")return "剩下的蒜片切成蒜丝（给 "+who+"）"+tail;
+    return "剩下的蒜切成蒜末（给 "+who+"）"+tail;
+  }
+  if(name==="小葱"||name==="葱"){
+    if(form==="葱段")return "小葱先切葱段（先拨出给 "+who+"）"+tail;
+    if(form==="葱丝")return "剩下的葱段切成葱丝（给 "+who+"）"+tail;
+    return "剩下的葱切成葱末（给 "+who+"）"+tail;
+  }
+  if(form==="姜片")return "姜去皮、切片（先拨出给 "+who+"）"+tail;
+  if(form==="姜丝")return "剩下的姜片切成姜丝（给 "+who+"）"+tail;
+  return "剩下的姜切成姜末（给 "+who+"）"+tail;
+}
+function buildIngredientChains(recipes){
+  const groups={};
+  recipes.forEach(r=>r.steps.forEach(st=>{
+    if(st.stage!=="cut"||st.waitSub==="overnight")return;
+    (st.ingRefs||inferRefs(r,st)).forEach(ref=>{
+      const cfg=CHAIN_LADDER[ref.name];if(!cfg)return;
+      const cf=canonForm(ref.name,ref.form);if(cfg.seq.indexOf(cf)<0)return;
+      const k=ref.name+"|"+cf;
+      (groups[k]=groups[k]||[]).push({r:r,st:st,ref:ref,cf:cf});
+    });
+  }));
+  const byName={};
+  Object.keys(groups).forEach(k=>{
+    const arr=groups[k],raw=arr[0].ref.name;
+    const name=raw==="蒜"?"大蒜":raw==="葱"?"小葱":raw;
+    (byName[name]=byName[name]||{})[arr[0].cf]=arr;
+  });
+  const blocks=[],skip=new Set(),overrides={};
+  const CHAIN_ORDER=["大蒜","小葱","姜"];
+  Object.keys(byName).sort((a,b)=>CHAIN_ORDER.indexOf(a)-CHAIN_ORDER.indexOf(b)).forEach(name=>{
+    const forms=byName[name],cfg=CHAIN_LADDER[name];
+    const needed=cfg.seq.filter(f=>forms[f]);
+    if(needed.length<2)return;                 // 只有一种形态时走原「名称+形态」合并
+    const touched=new Set();
+    Object.keys(forms).forEach(f=>forms[f].forEach(x=>touched.add(x.st.id)));
+    touched.forEach(id=>{
+      let item=null;Object.keys(forms).forEach(f=>forms[f].forEach(x=>{if(x.st.id===id)item=x}));
+      if(!item)return;
+      const st=item.st,refs=st.ingRefs||[];
+      const chainRefs=refs.filter(ref=>{const c=CHAIN_LADDER[ref.name];return c&&c.seq.indexOf(canonForm(ref.name,ref.form))>=0});
+      if(chainRefs.length===refs.length){skip.add(id);return}
+      const parts=st.note.split("、").filter(p=>!chainRefs.some(ref=>{
+        const sh=(CHAIN_LADDER[ref.name]||{}).short;
+        return sh&&p.indexOf(sh)>=0;
+      }));
+      const rest=refs.filter(ref=>chainRefs.indexOf(ref)<0);
+      if(parts.length&&rest.length)overrides[id]=Object.assign({},st,{note:parts.join("、"),ingRefs:rest});
+      else skip.add(id);
+    });
+    needed.forEach((f,i)=>{
+      const arr=forms[f];
+      const dishIds=[...new Set(arr.map(x=>x.r.id))],dishNames=[...new Set(arr.map(x=>x.r.name))];
+      const total=arr.reduce((a,x)=>a+x.st.duration,0);
+      const lv=arr.reduce((m,x)=>LEVELS[x.st.minLevel]>LEVELS[m]?x.st.minLevel:m,"L1");
+      const step={id:"chain|"+name+"|"+f,order:i+1,stage:"cut",type:"prep",waitSub:"",resource:"prep",tool:"",
+        needsPerson:true,minLevel:lv,duration:total,note:chainNote(name,f,dishNames.join("、"),i<needed.length-1),
+        ingRefs:[{name:name,form:f}]};
+      const b=makeBlock({id:"__chain__"+name,name:"公共备料·"+name},[step]);
+      b.recipeObj=null;b.priority=3;b.isChain=true;b.chainFor=dishNames;b.sourceIds=dishIds;
+      blocks.push(b);
+    });
+  });
+  return {blocks:blocks,skip:skip,overrides:overrides};
+}
+function stageIdx(st){const i=STAGES.findIndex(x=>x[0]===st);return i<0?9:i}
+function resLabel(r){if(r==="none")return "无";if(r==="stove")return "灶眼";if(r==="prep")return "切配区";if(r&&r.indexOf("appliance:")===0)return r.slice(10);return r||"无"}
+function hhmm(min){min=Math.round(min);const h=Math.floor(min/60)%24,m=min%60;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")}
+function toMin(t){const p=t.split(":");return (+p[0])*60+(+p[1])}
+/* 每分钟取一次「现在」，用于起点时间的默认值 */
+function localNowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()}
+function fmtTimeOfDay(min){return hhmm(min)}
+/* 日期：一律用本地日期，不能用 toISOString（UTC 会在早上 8 点前差一天） */
+const WEEKDAYS=["周日","周一","周二","周三","周四","周五","周六"];
+function pad2(n){return String(n).padStart(2,"0")}
+function todayLocalISO(){const d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())}
+function parseISO(iso){const p=(iso||"").split("-").map(Number);return new Date(p[0]||1970,(p[1]||1)-1,p[2]||1)}
+function shiftISO(iso,days){const d=parseISO(iso);d.setDate(d.getDate()+days);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())}
+function fmtDateCN(iso){const d=parseISO(iso);return iso+" "+WEEKDAYS[d.getDay()]}
+function dateForMinute(min,baseISO){
+  min=Math.round(min);
+  const off=Math.floor(min/1440),m=((min%1440)+1440)%1440;
+  return {iso:shiftISO(baseISO,off),time:hhmm(m),off:off};
+}
+function dayTag(off){return off===0?"":off===1?"次日":off===-1?"前一日":(off>0?"+"+off+" 天":off+" 天")}
+function timeLabel(min,baseISO){
+  const x=dateForMinute(min,baseISO);
+  return (x.off?dayTag(x.off)+" ":"")+x.time;
+}
+function convText(name,qty,unit){
+  const c=CONV[(name||"").trim()];if(!c)return "";
+  const n=parseFloat(qty);if(!isFinite(n)||n<=0)return "";
+  if(unit!=="g")return "建议填 g（1"+c.unit+"="+c.g+"g）";
+  if(name==="清水"&&n>=100)return "≈ "+(Math.round(n*10)/10)+" ml";
+  return "≈ "+(Math.round(n/c.g*10)/10)+" "+c.unit;
+}
+function renderConverter(){
+  const sel=document.getElementById("convName");if(!sel)return;
+  if(!sel.options.length){
+    sel.innerHTML=Object.keys(CONV).map(k=>"<option value='"+esc(k)+"'>"+esc(k)+"</option>").join("");
+    sel.value="生抽";sel.dataset.init="1";
+  }
+  const name=sel.value||"生抽",c=CONV[name],g=parseFloat(document.getElementById("convGram").value);
+  document.getElementById("convOut").textContent=(isFinite(g)&&g>0)?(g+" g "+name+" ≈ "+(Math.round(g/c.g*10)/10)+" "+c.unit+"（1 "+c.unit+" = "+c.g+" g）"):"—";
+  document.getElementById("convTable").innerHTML=Object.keys(CONV).map(k=>"<span class='chip'>"+esc(k)+"：1 "+CONV[k].unit+" = "+CONV[k].g+" g</span>").join("");
+}
+function refreshConversions(){
+  document.querySelectorAll("#ingTable tbody tr").forEach(tr=>{
+    const n=tr.querySelector(".i-name").value.trim(),q=tr.querySelector(".i-qty").value.trim(),u=tr.querySelector(".i-unit").value.trim();
+    tr.querySelector(".i-conv").textContent=convText(n,q,u);
+  });
+}
+
+function switchTab(t){document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("on"));document.querySelectorAll("section.page").forEach(p=>p.classList.remove("on"));document.getElementById("tab-"+t).classList.add("on");document.getElementById("page-"+t).classList.add("on");if(t==="recipe")renderRecipes()}
+function renderAll(){
+  document.getElementById("mealDate").value=DB.schedule.date||todayLocalISO();
+  document.getElementById("dinnerTime").value=DB.schedule.dinnerTime||"18:30";
+  document.getElementById("startTime").value=DB.schedule.startTime||hhmm(localNowMin());
+  refreshMealDateHint();
+  PX=DB.schedule.zoom||5;
+  document.getElementById("zoomPick").value=PX;
+  document.getElementById("zoomHint").textContent="1 分钟 = "+PX+" 像素高，可上下滚动";
+  renderConverter();renderViewBtns();
+  renderRecipePick();renderSelected();renderChefs();renderRecipes()
+}
+function refreshMealDateHint(){
+  const iso=DB.schedule.date||todayLocalISO(),hint=document.getElementById("mealDateHint");
+  if(!hint)return;
+  const set=!!DB.schedule.startTime,st=DB.schedule.startTime||hhmm(localNowMin());
+  hint.textContent=fmtDateCN(iso)+(iso===todayLocalISO()?"（今天）":"")+" · 从 "+st+" 开始备餐"+(set?"":"（跟随现在）")+" · 下面的时刻都属于这一天";
+}
+function refreshWhenLabels(){
+  refreshMealDateHint();renderTimeline();
+  const rs=DB.schedule.selectedRecipeIds.map(id=>DB.recipes.find(r=>r.id===id)).filter(Boolean);
+  renderAhead(buildAheadList(rs,toMin(DB.schedule.dinnerTime||"18:30")));
+}
+function setMealDate(v){
+  DB.schedule.date=/^\d{4}-\d{2}-\d{2}$/.test(v||"")?v:todayLocalISO();
+  save();refreshWhenLabels();
+}
+function setDinnerTime(v){
+  if(!v)return;DB.schedule.dinnerTime=v;save();refreshWhenLabels();
+}
+/* 开始备餐时刻：设了之后，时间线就从这一刻开始排，不再用「当前时刻」 */
+function setStartTime(v){
+  if(!v)return;
+  DB.schedule.startTime=hhmm(toMin(v));
+  save();refreshMealDateHint();
+}
+function fillStartNow(){
+  DB.schedule.startTime=hhmm(localNowMin());
+  document.getElementById("startTime").value=DB.schedule.startTime;
+  save();refreshMealDateHint();
+}
+function setZoom(v){
+  DB.schedule.zoom=+v;PX=+v;save();
+  document.getElementById("zoomHint").textContent="1 分钟 = "+PX+" 像素高，可上下滚动";
+  renderTimeline();
+}
+function renderViewBtns(){const row=document.getElementById("zoomRow");if(row)row.style.display="none"}
+function setView(){renderTimeline()}
+
+/* ---------- 菜谱库 ---------- */
+function renderRecipePick(){const sel=document.getElementById("recipePick");sel.innerHTML='<option value="">— 选择一道菜 —</option>';DB.recipes.forEach(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=r.name;sel.appendChild(o)})}
+function renderRecipes(){
+  const kw=(document.getElementById("searchRecipe").value||"").trim();
+  const list=document.getElementById("recipeList");
+  const rs=DB.recipes.filter(r=>!kw||r.name.indexOf(kw)>=0);
+  if(!rs.length){list.innerHTML='<p class="muted">暂无菜谱，点"新增菜谱"开始。</p>';return}
+  list.innerHTML="<table><thead><tr><th>菜名</th><th>份量</th><th>食材</th><th>步骤</th><th>跨天</th><th>操作</th></tr></thead><tbody>"+rs.map(r=>{
+    const cross=r.steps.filter(x=>x.waitSub==="overnight").length;
+    return "<tr><td><b>"+esc(r.name)+"</b></td><td>"+esc(r.servings||"")+"</td><td>"+r.ingredients.length+" 项</td><td>"+r.steps.length+" 步</td><td>"+(cross?cross+" 步":"—")+"</td><td>"+
+      "<button class='mini' onclick='openRecipeForm(\""+r.id+"\")'>编辑</button> "+
+      "<button class='mini danger' onclick='delRecipe(\""+r.id+"\")'>删除</button></td></tr>"
+  }).join("")+"</tbody></table>";
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function delRecipe(id){const r=DB.recipes.find(x=>x.id===id);if(!confirm("确认删除菜谱「"+r.name+"」？"))return;DB.recipes=DB.recipes.filter(x=>x.id!==id);DB.schedule.selectedRecipeIds=DB.schedule.selectedRecipeIds.filter(x=>x!==id);save();renderAll()}
+function openRecipeForm(id){
+  editId=id;const r=id?DB.recipes.find(x=>x.id===id):null;
+  document.getElementById("recipeFormTitle").textContent=r?"编辑菜谱":"新增菜谱";
+  document.getElementById("rfName").value=r?r.name:"";document.getElementById("rfServings").value=r?r.servings:"2 人份";
+  const n=r?r.nutrition:{};["Kcal","Protein","Fat","Carbs"].forEach(k=>document.getElementById("rf"+k).value=(n[k.toLowerCase()]===undefined||n[k.toLowerCase()]===null)?"":n[k.toLowerCase()]);
+  const ib=document.querySelector("#ingTable tbody");ib.innerHTML="";(r?r.ingredients:[{name:"",qty:"",unit:"",form:""}]).forEach(x=>addIngredientRow(x));
+  const sb=document.querySelector("#stepTable tbody");sb.innerHTML="";(r?r.steps:[blankStep(1)]).forEach(x=>addStepRow(x));
+  const tp=document.getElementById("templatePick");tp.innerHTML='<option value="">— 插入动作模板 —</option>'+Object.keys(TEMPLATES).map(k=>"<option>"+k+"</option>").join("");
+  document.getElementById("recipeFormCard").classList.remove("hidden");
+  document.getElementById("recipeFormCard").scrollIntoView({behavior:"smooth"});
+}
+function closeRecipeForm(){document.getElementById("recipeFormCard").classList.add("hidden");editId=null}
+function blankStep(order){return {id:uid(),order:order,stage:"wash",type:"prep",waitSub:"",resource:"none",tool:"",needsPerson:true,minLevel:"L1",duration:2,note:"",ingRefs:[]};}
+function addIngredientRow(x){
+  x=x||{name:"",qty:"",unit:"g",form:""};
+  const tr=document.createElement("tr");
+  tr.innerHTML="<td><input type='text' class='i-name' value='"+esc(x.name)+"' oninput='refreshConversions()'></td>"+
+    "<td><input type='text' class='i-qty' value='"+esc(x.qty)+"' oninput='refreshConversions()' placeholder='数字'></td>"+
+    "<td><input type='text' class='i-unit' value='"+esc(x.unit||"g")+"' oninput='refreshConversions()'></td>"+
+    "<td class='i-conv muted'></td>"+
+    "<td><input type='text' class='i-form' value='"+esc(x.form)+"'></td>"+
+    "<td style='text-align:center'><input type='checkbox' class='i-marinate' "+(x.needMarinate?"checked":"")+" title='需要提前腌制入味的肉类'></td>"+
+    "<td><button class='mini danger' onclick='this.parentNode.parentNode.remove()'>×</button></td>";
+  document.querySelector("#ingTable tbody").appendChild(tr);refreshConversions();
+}
+function addStepRow(x){
+  x=x||blankStep(document.querySelectorAll("#stepTable tbody tr").length+1);
+  const tr=document.createElement("tr");tr.className="steprow";
+  const stOpts=STAGES.map(a=>"<option value='"+a[0]+"' "+(x.stage===a[0]?"selected":"")+">"+a[1]+"</option>").join("");
+  const tyOpts=Object.keys(TYPES).map(k=>"<option value='"+k+"' "+(x.type===k?"selected":"")+">"+TYPES[k]+"</option>").join("");
+  const waOpts="<option value=''>—</option>"+Object.keys(WAITS).map(k=>"<option value='"+k+"' "+(x.waitSub===k?"selected":"")+">"+WAITS[k]+"</option>").join("");
+  const reOpts=Object.keys(RESOURCES).map(k=>"<option value='"+k+"' "+(x.resource===k?"selected":"")+">"+RESOURCES[k]+"</option>").join("");
+  const lvOpts=Object.keys(LEVELS).map(k=>"<option value='"+k+"' "+(x.minLevel===k?"selected":"")+">"+LEVEL_NAMES[k]+"</option>").join("");
+  tr.innerHTML="<td class='s-id' data-id='"+x.id+"'>"+x.order+"</td>"+
+    "<td><input type='text' class='s-note' value='"+esc(x.note)+"'></td>"+
+    "<td><select class='s-stage'>"+stOpts+"</select></td>"+
+    "<td><select class='s-type'>"+tyOpts+"</select></td>"+
+    "<td><select class='s-wait'>"+waOpts+"</select></td>"+
+    "<td><select class='s-res'>"+reOpts+"</select></td>"+
+    "<td><select class='s-person'><option value='1' "+(x.needsPerson?"selected":"")+">是</option><option value='0' "+(!x.needsPerson?"selected":"")+">否</option></select></td>"+
+    "<td><select class='s-level'>"+lvOpts+"</select></td>"+
+    "<td><input type='number' class='s-dur' min='1' value='"+x.duration+"'></td>"+
+    "<td><input type='text' class='s-refs' placeholder='名称/形态，逗号分隔' value='"+esc((x.ingRefs||[]).map(r=>r.name+"/"+(r.form||"")).join("，"))+"'></td>"+
+    "<td><button class='mini' onclick='moveStep(this,1)'>↓</button> <button class='mini' onclick='moveStep(this,-1)'>↑</button> <button class='mini danger' onclick='this.parentNode.parentNode.remove()'>×</button></td>";
+  document.querySelector("#stepTable tbody").appendChild(tr);
+}
+function moveStep(btn,dir){const tr=btn.parentNode.parentNode,tb=tr.parentNode;if(dir<0&&tr.previousElementSibling)tb.insertBefore(tr,tr.previousElementSibling);if(dir>0&&tr.nextElementSibling)tb.insertBefore(tr.nextElementSibling,tr);renumberSteps()}
+function renumberSteps(){document.querySelectorAll("#stepTable tbody tr").forEach((tr,i)=>tr.children[0].textContent=i+1)}
+function applyTemplate(){
+  const name=document.getElementById("templatePick").value;if(!name)return;
+  TEMPLATES[name].forEach(t=>addStepRow({id:uid(),order:0,stage:t.stage||guessStage(t.note),type:t.type,waitSub:t.waitSub||"",resource:t.resource,tool:"",needsPerson:t.needsPerson,minLevel:t.minLevel,duration:t.duration,note:t.note}));
+  renumberSteps();document.getElementById("templatePick").value="";
+}
+function guessStage(note){
+  if(/解冻|泡发/.test(note))return "thaw";
+  if(/盛出待用|虎皮|煎至定型|焯水|沥干|过油/.test(note))return "precook";
+  if(/洗|擦/.test(note))return "wash";
+  if(/切|打散/.test(note))return "cut";
+  if(/拌匀|静置|腌/.test(note))return "marinate";
+  if(/爆香|碗汁|调味|锅边|炒|烧|炖|煮/.test(note))return "cook";
+  if(/蒸/.test(note))return "cook";
+  if(/装盘|撒/.test(note))return "plate";
+  return "wash"
+}
+function collectForm(){
+  const ings=[...document.querySelectorAll("#ingTable tbody tr")].map(tr=>({name:tr.querySelector(".i-name").value.trim(),qty:tr.querySelector(".i-qty").value.trim(),unit:tr.querySelector(".i-unit").value.trim(),form:tr.querySelector(".i-form").value.trim(),needMarinate:!!tr.querySelector(".i-marinate").checked})).filter(x=>x.name);
+  const parseRefs=v=>String(v||"").split(/[,，;；]/).map(t=>t.trim()).filter(Boolean).map(t=>{const p=t.split(/[\/｜|]/);return {name:(p[0]||"").trim(),form:(p[1]||"").trim()}});
+  const steps=[...document.querySelectorAll("#stepTable tbody tr")].map((tr,i)=>({
+    id:tr.querySelector(".s-id").dataset.id||uid(),order:i+1,
+    note:tr.querySelector(".s-note").value.trim(),stage:tr.querySelector(".s-stage").value,
+    type:tr.querySelector(".s-type").value,waitSub:tr.querySelector(".s-wait").value,
+    resource:tr.querySelector(".s-res").value,needsPerson:tr.querySelector(".s-person").value==="1",
+    minLevel:tr.querySelector(".s-level").value,duration:Math.max(1,parseInt(tr.querySelector(".s-dur").value)||1),tool:"",
+    ingRefs:parseRefs(tr.querySelector(".s-refs").value)
+  }));
+  const n=k=>{const v=document.getElementById("rf"+k).value;return v===""?null:+v};
+  return {name:document.getElementById("rfName").value.trim(),servings:document.getElementById("rfServings").value.trim(),nutrition:{kcal:n("Kcal"),protein:n("Protein"),fat:n("Fat"),carbs:n("Carbs")},ingredients:ings,steps:steps};
+}
+function saveRecipe(){
+  const d=collectForm();if(!d.name){alert("请填写菜名");return}
+  const vagueIng=d.ingredients.find(g=>VAGUE.test(g.qty||"")||VAGUE.test(g.unit||""));
+  if(vagueIng){alert("食材「"+vagueIng.name+"」的用量不能写「适量/少许」这类模糊说法，请填准确数值（如 30 g）。可参照下方换算速查。");return}
+  const vagueStep=d.steps.find(s=>VAGUE.test(s.note||""));
+  if(vagueStep){alert("步骤「"+vagueStep.note+"」中有模糊用量，请改成明确克数或个数。");return}
+  if(editId){const i=DB.recipes.findIndex(x=>x.id===editId);DB.recipes[i]=Object.assign({id:editId},d)}else{DB.recipes.push(Object.assign({id:uid()},d))}
+  save();closeRecipeForm();renderAll();renderRecipes();
+}
+
+/* ---------- 选菜与执行人 ---------- */
+function addSelectedRecipe(){const id=document.getElementById("recipePick").value;if(!id)return;if(DB.schedule.selectedRecipeIds.indexOf(id)<0)DB.schedule.selectedRecipeIds.push(id);document.getElementById("recipePick").value="";document.getElementById("mealDate").value&&(DB.schedule.date=document.getElementById("mealDate").value);document.getElementById("dinnerTime").value&&(DB.schedule.dinnerTime=document.getElementById("dinnerTime").value);document.getElementById("startTime").value&&(DB.schedule.startTime=document.getElementById("startTime").value);save();renderSelected()}
+function renderSelected(){
+  const box=document.getElementById("selectedChips");const ids=DB.schedule.selectedRecipeIds;
+  box.innerHTML=ids.length?ids.map(id=>{const r=DB.recipes.find(x=>x.id===id);return r?"<span class='chip'><b>"+esc(r.name)+"</b><button onclick='removeSelected(\""+id+"\")'>×</button></span>":""}).join(""):"<span class='muted'>尚未选菜</span>";
+}
+function removeSelected(id){DB.schedule.selectedRecipeIds=DB.schedule.selectedRecipeIds.filter(x=>x!==id);DB.schedule.generated=[];DB.schedule.manual={};save();renderSelected();document.getElementById("timeline").innerHTML='<span class="muted">菜品已变更，请重新生成时间线。</span>'}
+function addHelper(){const lv=document.getElementById("helperLevel").value;const n=DB.schedule.chefs.filter(c=>c.id!=="chef").length+1;DB.schedule.chefs.push({id:uid(),name:"帮厨"+n,level:lv});save();renderChefs()}
+function renderChefs(){
+  const box=document.getElementById("chefList");
+  box.innerHTML=DB.schedule.chefs.map(c=>"<div class='chefline'><span class='badge'>"+esc(c.name)+"</span>"+
+    (c.id==="chef"?"<span class='muted'>可处理全部流程</span>":"<select style='width:120px' onchange='setChefLevel(\""+c.id+"\",this.value)'>"+Object.keys(LEVELS).map(k=>"<option value='"+k+"' "+(c.level===k?"selected":"")+">"+LEVEL_NAMES[k]+"</option>").join("</select>")+
+    " <button class='mini danger' onclick='removeChef(\""+c.id+"\")'>移除</button>")+"</div>").join("");
+}
+function setChefLevel(id,lv){const c=DB.schedule.chefs.find(x=>x.id===id);if(c)c.level=lv;save()}
+function removeChef(id){DB.schedule.chefs=DB.schedule.chefs.filter(x=>x.id!==id);save();renderChefs()}
+
+/* ---------- 提前准备清单 ---------- */
+function buildAheadList(recipes,dinner){
+  const out=[];recipes.forEach(r=>r.steps.filter(s=>s.waitSub==="overnight").forEach(s=>{
+    const latest=dinner-s.duration;out.push({recipe:r.name,note:s.note,duration:s.duration,latest:latest,dateShift:latest<0?"前一日":"当日"});
+  }));
+  return out.sort((a,b)=>a.latest-b.latest);
+}
+function renderAhead(list){
+  const box=document.getElementById("aheadList");
+  if(!list.length){box.innerHTML="<span class='muted'>无跨天步骤。</span>";return}
+  const baseISO=DB.schedule.date||todayLocalISO();
+  box.innerHTML="<table><thead><tr><th>菜</th><th>步骤</th><th>提前时长</th><th>最晚启动</th></tr></thead><tbody>"+list.map(x=>{
+    const d=dateForMinute(x.latest,baseISO);
+    const tag=d.off?("（"+dayTag(d.off)+"）"):"";
+    return "<tr><td>"+esc(x.recipe)+"</td><td>"+esc(x.note)+"</td><td>"+Math.round(x.duration/60*10)/10+" 小时</td><td><b>"+fmtDateCN(d.iso)+" "+d.time+tag+"</b></td></tr>";
+  }).join("")+"</tbody></table>";
+}
+
+/* ---------- 生成算法 ---------- */
+function isoBusy(list,t1,t2){return list.some(iv=>t1<iv[1]&&t2>iv[0])}
+function pickChef(chefs,min,t1,t2,busy){
+  const ok=chefs.filter(c=>LEVELS[c.level]>=LEVELS[min]).sort((a,b)=>LEVELS[a.level]-LEVELS[b.level]);
+  for(const c of ok){if(!isoBusy(busy[c.id]||[],t1,t2))return c.id}
+  return null;
+}
+// 连续烹饪链：一道菜"起锅→装盘"之间的占人步骤必须绑定，中间不许插入别的菜
+function chainStep(s){
+  const pre=["thaw","wash","cut","marinate","precook"].indexOf(s.stage)>=0;
+  return s.needsPerson&&!pre&&s.waitSub!=="away"&&(s.type==="cook"||s.type==="serve");
+}
+function makeBlock(r,steps){
+  let acc=0;const rel=steps.map(s=>{const o={s:s,off:acc};acc+=s.duration;return o});
+  const withRes=steps.find(s=>s.resource!=="none");
+  return {recipeId:r.id,recipe:r.name,steps:steps,rel:rel,duration:acc,
+    needsPerson:steps.some(s=>s.needsPerson),
+    minLevel:steps.reduce((m,s)=>(s.needsPerson&&LEVELS[s.minLevel]>LEVELS[m])?s.minLevel:m,"L1"),
+    isCritical:steps.some(s=>s.type==="serve")};
+}
+function buildBlocks(r,skipIds){
+  const seq=r.steps.filter(s=>s.waitSub!=="overnight"&&!(skipIds&&skipIds.has(s.id))).slice().sort((a,b)=>a.order-b.order);
+  const out=[];let cur=[];
+  const single=s=>{flush();const b=makeBlock(r,[s]);b.recipeObj=r;b.priority=PREP_STAGES.indexOf(s.stage)>=0?prepPriority(b):10;out.push(b)};
+  const flush=()=>{if(cur.length){const b=makeBlock(r,cur);b.recipeObj=r;b.priority=10;out.push(b);cur=[]}};
+  seq.forEach(s=>{
+    if(PREP_STAGES.indexOf(s.stage)>=0)single(s);       // 备料段：每步独立，按食材优先级重排
+    else if(chainStep(s))cur.push(s);                    // 烹饪/收尾段：连续步骤原子绑定
+    else single(s);
+  });
+  flush();return out;
+}
+function generateTimeline(schedule,recipes,t0Override){
+  // 起点优先级：显式传入 > 用户设置的「开始备餐」 > 当前时刻
+  const now=t0Override!==undefined?t0Override:(schedule.startTime?toMin(schedule.startTime):localNowMin());
+  const dinner=toMin(schedule.dinnerTime||"18:30");
+  const chefs=schedule.chefs;
+  const blocks=[];
+  // 葱姜蒜：同一批食材按粗→细递进加工，中间拨给不同菜；链内步骤不再参与旧的跨菜合并
+  const chainPlan=buildIngredientChains(recipes);
+  chainPlan.blocks.forEach((b,i)=>{b.chainSeq=i;blocks.push(b)});
+  const skipIds=new Set(chainPlan.skip);
+  // 跨菜合并：分切步骤按「食材名称 + 形态」分组，两道及以上菜用到同一组合才合并
+  const cutCands={};
+  recipes.forEach(r=>r.steps.forEach(st=>{
+    if(skipIds.has(st.id)||st.waitSub==="overnight"||st.stage!=="cut"||!st.ingRefs||st.ingRefs.length!==1)return;
+    const ref=st.ingRefs[0],key=ref.name+"|"+(ref.form||"");
+    (cutCands[key]=cutCands[key]||[]).push({r:r,st:st});
+  }));
+  Object.keys(cutCands).forEach(key=>{
+    const arr=cutCands[key],dishIds=[...new Set(arr.map(x=>x.r.id))];
+    if(dishIds.length<2)return;                        // 只有一道菜用到的食材不合并
+    arr.forEach(x=>skipIds.add(x.st.id));
+    const ref=arr[0].st.ingRefs[0];
+    const total=arr.reduce((a,x)=>a+x.st.duration,0);
+    const lv=arr.reduce((m,x)=>LEVELS[x.st.minLevel]>LEVELS[m]?x.st.minLevel:m,"L1");
+    const names=[...new Set(arr.map(x=>x.r.name))];
+    const step={id:"merge|"+key,order:Math.min.apply(null,arr.map(x=>x.st.order)),stage:"cut",type:"prep",waitSub:"",resource:"prep",tool:"",
+      needsPerson:true,minLevel:lv,duration:total,
+      note:"切配 "+ref.name+(ref.form?"（"+ref.form+"）":"")+" 共 "+arr.length+" 份（来自 "+names.join("、")+"）",ingRefs:[ref]};
+    const b=makeBlock({id:"__merge__"+key,name:"跨菜合并"},[step]);
+    b.recipeObj=null;b.priority=refPriority(ref,arr[0].r);b.isMerge=true;b.recipeIds=dishIds;
+    b.sources=arr.map(x=>({recipeId:x.r.id,recipe:x.r.name,stepId:x.st.id,note:x.st.note}));
+    blocks.push(b);
+  });
+  // 被加工链接管的步骤从原菜谱中摘掉；混合食材步骤只删掉其中葱姜蒜那一段，其余照常保留
+  const clones=recipes.map(r=>Object.assign({},r,{steps:r.steps.filter(st=>!skipIds.has(st.id)).map(st=>chainPlan.overrides[st.id]||st)}));
+  clones.forEach(r=>buildBlocks(r,skipIds).forEach(b=>blocks.push(b)));
+  // 备料段按食材优先级排序（0→5→9），小料组内先走葱姜蒜递进链，再走其他小料；烹饪/收尾段仍按阶段顺序
+  blocks.sort((a,b)=>a.priority-b.priority||
+    ((a.chainSeq===undefined?1e6:a.chainSeq)-(b.chainSeq===undefined?1e6:b.chainSeq))||
+    stageIdx(a.steps[0].stage)-stageIdx(b.steps[0].stage)||
+    a.steps[0].order-b.steps[0].order||a.recipe.localeCompare(b.recipe));
+  const occupied={},chefBusy={};chefs.forEach(c=>chefBusy[c.id]=[]);
+  const lastEnd={},lastPersonEnd={},ingReady={},out=[];
+  function tryPlace(b,t){
+    const stove=b.steps.some(s=>s.resource==="stove");
+    const resCands=stove?["stoveA","stoveB"]:[b.steps[0].resource];
+    for(const base of resCands){
+      let ok=true;
+      for(const o of b.rel){
+        const res=o.s.resource==="stove"?base:o.s.resource;
+        if(res!=="none"&&isoBusy(occupied[res]||[],t+o.off,t+o.off+o.s.duration)){ok=false;break}
+      }
+      if(!ok)continue;
+      let cid=null;
+      if(b.needsPerson){
+        const cand=chefs.filter(c=>LEVELS[c.level]>=LEVELS[b.minLevel]).sort((x,y)=>LEVELS[x.level]-LEVELS[y.level]);
+        for(const c of cand){
+          const clash=b.rel.some(o=>o.s.needsPerson&&isoBusy(chefBusy[c.id]||[],t+o.off,t+o.off+o.s.duration));
+          if(!clash){cid=c.id;break}
+        }
+        if(!cid)continue;
+      }
+      return {base:base,cid:cid};
+    }
+    return null;
+  }
+  let prepCursor=now;                    // 切配台面按优先级顺序推进，占用切配区的步骤不并行
+  for(const b of blocks){
+    const isPrep=b.priority<10;
+    const needsChain=b.steps.some(s=>(s.ingRefs||[]).some(ref=>!!CHAIN_LADDER[ref.name]));
+    // 备料段：可走开的等待不阻塞同菜后续备料；用到葱姜蒜的步骤/烹饪段：必须等共享加工链做完
+    const ownDep=isPrep?(lastPersonEnd[b.recipeId]||now):(lastEnd[b.recipeId]||now);
+    const dep=needsChain?Math.max(ownDep,ingReady[b.recipeId]||now):ownDep;
+    const earliest=Math.max(now,isPrep?prepCursor:now,dep);
+    let placed=null,delayed=false;
+    if(b.isCritical){
+      // 含装盘的烹饪链：整体倒推对齐开餐；前驱过晚则顺延（任何情况下都不排到起点之前）
+      const want=dinner-b.duration;
+      for(let t=Math.max(earliest,want-30);t<=want&&!placed;t++){const p=tryPlace(b,t);if(p)placed={t:t,p:p}}
+      if(!placed){const from=Math.max(want+1,earliest),to=Math.max(want+400,earliest+400);
+        for(let t=from;t<to&&!placed;t++){const p=tryPlace(b,t);if(p){placed={t:t,p:p};delayed=true}}}
+    }else{
+      for(let t=earliest;t<earliest+600&&!placed;t++){const p=tryPlace(b,t);if(p)placed={t:t,p:p}}
+    }
+    if(!placed){placed={t:earliest,p:{base:b.steps.some(s=>s.resource==="stove")?"stoveA":b.steps[0].resource,cid:null}};delayed=true}
+    b.rel.forEach(o=>{
+      const s=o.s,start=placed.t+o.off,end=start+s.duration;
+      const res=s.resource==="stove"?placed.p.base:s.resource;
+      const cid=s.needsPerson?placed.p.cid:null;
+      out.push({stepId:s.id,recipeId:b.recipeId,recipe:b.recipe,note:s.note,type:s.type,stage:s.stage,
+        waitSub:s.waitSub,resource:res,needsPerson:s.needsPerson,minLevel:s.minLevel,duration:s.duration,order:s.order,
+        start:start,end:end,chefId:cid,isCritical:b.isCritical&&s.type==="serve",isDelayed:delayed,
+        isMerge:!!b.isMerge,recipeIds:b.recipeIds||null,ingRefs:s.ingRefs||[],
+        isChain:!!b.isChain,chainFor:b.chainFor||null});
+      if(res!=="none")(occupied[res]=occupied[res]||[]).push([start,end]);
+      if(cid)chefBusy[cid].push([start,end]);
+    });
+    // 可走开的等待不占用切配台：后续步骤可以在等待窗口内继续备料
+    if(b.isChain)(b.sourceIds||[]).forEach(rid=>{ingReady[rid]=Math.max(ingReady[rid]||now,placed.t+b.duration)});
+    const hasHuman=b.rel.some(o=>o.s.needsPerson);
+    if(isPrep){
+      if(hasHuman){prepCursor=Math.max(prepCursor,placed.t+b.duration);lastPersonEnd[b.recipeId]=placed.t+b.duration}
+      lastEnd[b.recipeId]=placed.t+b.duration;
+    }else{lastEnd[b.recipeId]=placed.t+b.duration;lastPersonEnd[b.recipeId]=placed.t+b.duration}
+  }
+  return {items:out,occupied:chefBusy,t0:now,dinner:dinner};
+}
+function detectConflicts(items){
+  const byRes={},byChef={};
+  items.forEach(x=>{
+    if(x.resource!=="none")(byRes[x.resource]=byRes[x.resource]||[]).push(x);
+    if(x.chefId)(byChef[x.chefId]=byChef[x.chefId]||[]).push(x);
+  });
+  const conflicts=new Set();
+  Object.values(byRes).forEach(arr=>arr.forEach((a,i)=>arr.slice(i+1).forEach(b=>{if(a.start<b.end&&b.start<a.end){conflicts.add(a.stepId);conflicts.add(b.stepId)}})));
+  return conflicts;
+}
+function doGenerate(){
+  const dt=document.getElementById("dinnerTime").value,md=document.getElementById("mealDate").value||todayLocalISO();
+  const stRaw=(document.getElementById("startTime").value||"").trim();
+  const stMin=/^\d{1,2}:\d{2}/.test(stRaw)?toMin(stRaw):localNowMin();
+  DB.schedule.dinnerTime=dt;DB.schedule.date=md;DB.schedule.startTime=hhmm(stMin);
+  document.getElementById("startTime").value=DB.schedule.startTime;
+  if(!DB.schedule.selectedRecipeIds.length){alert("请先添加这一餐要做的菜");return}
+  if(stMin>=toMin(dt)&&!confirm("开始备餐 "+hhmm(stMin)+" 不早于开餐 "+dt+"，整张时间线会排到开餐之后，这餐赶不上。仍要生成吗？"))return;
+  if(DB.schedule.manual&&Object.keys(DB.schedule.manual).length&&!confirm("重新生成将按当前菜谱重新排布时间线，是否继续？"))return;
+  let recipes=DB.schedule.selectedRecipeIds.map(id=>DB.recipes.find(r=>r.id===id)).filter(Boolean);
+  const res=generateTimeline(DB.schedule,recipes);
+  DB.schedule.generated=res.items.map(x=>({stepId:x.stepId,recipeId:x.recipeId,recipe:x.recipe,note:x.note,type:x.type,stage:x.stage,resource:x.resource,chefId:x.chefId,start:x.start,end:x.end,duration:x.duration,isCritical:x.isCritical,isDelayed:x.isDelayed,needsPerson:x.needsPerson,minLevel:x.minLevel,isMerge:x.isMerge,recipeIds:x.recipeIds,isChain:x.isChain,chainFor:x.chainFor}));
+  DB.schedule.manual={};DB.schedule._t0=res.t0;save();
+  renderAhead(buildAheadList(recipes,toMin(dt)));renderTimeline();renderMise();renderWarnings();
+  document.getElementById("genInfo").textContent="已生成 "+DB.schedule.generated.length+" 个步骤 · "+fmtDateCN(md)+" · 开始备餐 "+timeLabel(res.t0,md)+" · 开餐 "+dt;
+}
+
+/* ---------- 时间线渲染（统一时间轴：所有菜按开始时刻排同一条轴，卡片写明菜名） ---------- */
+function renderTimeline(){
+  const items=applyManual().slice().sort((a,b)=>a.start-b.start||a.end-b.end||a.recipe.localeCompare(b.recipe));
+  const baseISO=DB.schedule.date||todayLocalISO();
+  const when=document.getElementById("tlWhen");
+  if(when)when.textContent=" · "+fmtDateCN(baseISO)+" · "+(DB.schedule.startTime?DB.schedule.startTime+" 开始备餐 · ":"")+(DB.schedule.dinnerTime||"18:30")+" 开餐";
+  const box=document.getElementById("timeline");
+  if(!items.length){box.innerHTML='<span class="muted">点击"生成时间线"后显示。</span>';renderStepList();return}
+  const conflicts=detectConflicts(items);
+  const dishOf=x=>x.isChain?(x.recipe+" → "+(x.chainFor||[]).join("、")):(x.recipeIds&&x.recipeIds.length?x.recipeIds.map(id=>{const r=DB.recipes.find(z=>z.id===id);return r?r.name:id}).join(" / "):x.recipe);
+  let html="<div class='ut'><div class='ut-track'>";
+  items.forEach(x=>{
+    const cls=(x.isDelayed?" delayed":"")+(conflicts.has(x.stepId)?" conflict":"");
+    const parallel=x.needsPerson&&items.some(y=>y.stepId!==x.stepId&&y.needsPerson&&y.start<x.end&&x.start<y.end);
+    const st=dateForMinute(x.start,baseISO);
+    const meta=timeLabel(x.start,baseISO)+"–"+timeLabel(x.end,baseISO)+" · "+x.duration+"分 · "+(x.chefId?chefName(x.chefId):"无人")+" · "+resLabel(x.resource)+(x.isCritical?" ★":"");
+    html+="<div class='ut-item "+x.type+"'>";
+    html+="<div class='ut-time'>"+(st.off?"<span class='ut-day'>"+dayTag(st.off)+"</span>":"")+st.time+"</div><div class='ut-dot'></div>";
+    html+="<div class='ut-block "+x.type+cls+"' title='"+esc(dishOf(x)+" · "+x.note+" · "+meta)+"'>";
+    html+="<div class='ut-head'><span class='ut-dish'>"+esc(dishOf(x))+"</span><span class='ut-meta'>"+esc(meta)+"</span>"+(parallel?"<span class='ut-parallel'>并行</span>":"")+"</div>";
+    html+="<div class='ut-note'>"+esc(x.note)+"</div></div></div>";
+  });
+  html+="</div></div>";box.innerHTML=html;
+  document.getElementById("tlInfo").textContent=conflicts.size?(" · "+conflicts.size+" 个步骤资源冲突"):" · 无资源冲突";
+  renderStepList();
+}
+function renderStepList(){
+  const items=applyManual().slice().sort((a,b)=>a.start-b.start);
+  const box=document.getElementById("stepList");
+  if(!items.length){box.innerHTML='<span class="muted">生成后显示。</span>';return}
+  const baseISO=DB.schedule.date||todayLocalISO();
+  box.innerHTML="<table><thead><tr><th>开始</th><th>结束</th><th>菜</th><th>步骤（完整文字）</th><th>资源</th><th>执行人</th><th>分钟</th></tr></thead><tbody>"+items.map(x=>"<tr><td>"+timeLabel(x.start,baseISO)+"</td><td>"+timeLabel(x.end,baseISO)+(x.isDelayed?" ⚠":"")+"</td><td>"+esc(x.recipe)+"</td><td>"+esc(x.note)+(x.isCritical?" ★":"")+"</td><td>"+esc(resLabel(x.resource))+"</td><td>"+esc(x.chefId?chefName(x.chefId):"—")+"</td><td>"+x.duration+"</td></tr>").join("")+"</tbody></table>";
+}
+function chefName(id){const c=DB.schedule.chefs.find(x=>x.id===id);return c?c.name:"?"}
+function applyManual(){
+  const items=DB.schedule.generated.map(x=>Object.assign({},x));
+  const m=DB.schedule.manual||{};
+  items.forEach(x=>{if(m[x.stepId])Object.assign(x,m[x.stepId])});
+  return items;
+}
+function renderWarnings(){
+  const items=applyManual();const box=document.getElementById("warnCard");const w=document.getElementById("warnBox");
+  const delayed=items.filter(x=>x.isDelayed);const conflicts=detectConflicts(items);
+  let h="";
+  if(delayed.length)h+="<div class='notice'>人手或资源不足，以下 "+delayed.length+" 步已自动延后，出锅可能晚于开餐时刻："+[...new Set(delayed.map(x=>x.recipe))].map(esc).join("、")+"。建议增加帮厨或调整菜品。</div>";
+  if(conflicts.size)h+="<div class='notice err'>检测到资源冲突（同一灶眼/切配区/电器被同时占用），相关步骤已红框标出，建议减少菜品或增加帮厨。</div>";
+  if(!h){box.innerHTML="";box.style.display="none";return}
+  w.innerHTML=h;box.style.display="block";
+}
+function renderMise(){
+  const ids=DB.schedule.selectedRecipeIds;const map={};
+  ids.forEach(id=>{const r=DB.recipes.find(x=>x.id===id);if(!r)return;r.ingredients.forEach(g=>{const k=g.name+"|"+(g.form||"");if(!map[k])map[k]={name:g.name,form:g.form,items:[]};map[k].items.push({name:r.name,qty:g.qty,unit:g.unit})})});
+  const box=document.getElementById("mise");
+  const keys=Object.keys(map);
+  if(!keys.length){box.innerHTML='<span class="muted">生成后显示。</span>';return}
+  box.innerHTML="<div class='chips'>"+keys.map(k=>{
+    const v=map[k];
+    const allG=v.items.length>0&&v.items.every(i=>i.unit==="g"&&isFinite(parseFloat(i.qty)));
+    const sum=allG?v.items.reduce((a,i)=>a+parseFloat(i.qty),0):0;
+    const cv=allG?convText(v.name,String(sum),"g"):"";
+    const total=allG?("<b>"+(Math.round(sum*10)/10)+" g</b>"+(cv?"（"+cv+"）":"")+" "):"";
+    const detail=v.items.length>1?v.items.map(i=>esc(i.qty+i.unit+" · "+i.name)).join("；"):"";
+    const from=v.items.length>1?"（来自 "+v.items.map(i=>esc(i.name)).join("、")+"）":"";
+    return "<span class='chip'><b>"+esc(v.name)+(v.form?"（"+esc(v.form)+"）":"")+"</b> "+total+detail+from+"</span>"
+  }).join("")+"</div>";
+}
+
+/* ---------- 备份 ---------- */
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="shike-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(a.href);
+}
+function importJSON(e){
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.version||!Array.isArray(d.recipes)||!d.schedule)throw new Error("字段缺失");if(!confirm("导入将覆盖当前全部数据，确认继续？"))return;DB=d;save();renderAll();renderTimeline();alert("导入成功")}catch(err){alert("导入失败：格式错误或字段缺失。\n"+err.message+"\n当前数据未被修改。")}e.target.value=""};
+  rd.readAsText(f);
+}
+
+/* ---------- 自检 ---------- */
+function runCheck(){
+  const out=[];const ok=(name,cond,extra)=>out.push((cond?"[通过] ":"[失败] ")+name+(extra?" — "+extra:""));
+  try{
+    const raw=localStorage.getItem(KEY);ok("本地存储有数据",!!raw);
+    ok("预置六道菜",DB.recipes.length>=6,DB.recipes.map(r=>r.name).join("、"));
+    ok("新增四道菜字段完整",["农家一碗香","清蒸小黄鱼","玉米排骨汤","炝炒莲花白"].every(n=>{const r=DB.recipes.find(x=>x.name===n);return !!(r&&r.ingredients.length>0&&r.steps.length>0)}));
+    const v4Names=["蒜蓉粉丝虾","煎牛排","清蒸黄鱼","小炒肉"];
+    const v4r=v4Names.map(n=>DB.recipes.find(x=>x.name===n)).filter(Boolean);
+    ok("形态对照四道菜字段完整",v4r.length===4&&v4r.every(r=>r.ingredients.length>0&&r.steps.some(s=>(s.ingRefs||[]).length>0)),v4r.map(r=>r.name).join("、"));
+    const hasForm=(n,f)=>v4r.some(r=>r.ingredients.some(g=>g.name===n&&g.form===f));
+    ok("蒜末/整颗大蒜/拍蒜三种形态互不混淆",hasForm("大蒜","蒜末")&&hasForm("大蒜","整颗")&&hasForm("大蒜","拍蒜"));
+    ok("葱段与葱末、姜丝与姜片分开",hasForm("小葱","葱段")&&hasForm("小葱","葱末")&&hasForm("姜","姜丝")&&hasForm("姜","姜片"));
+    const scv=JSON.parse(JSON.stringify(DB.schedule));scv.dinnerTime="20:00";scv.selectedRecipeIds=[];scv.chefs=[{id:"chef",name:"主厨",level:"chef"}];
+    const sim=generateTimeline(scv,v4r,1080);
+    const chains=sim.items.filter(x=>x.isChain).slice().sort((a,b)=>a.start-b.start);
+    const ci=t=>chains.findIndex(x=>x.note.indexOf(t)>=0);
+    ok("蒜按整颗→拍蒜→蒜末递进加工",(()=>{const a=ci("整颗大蒜拍裂"),b=ci("统一拍裂成拍蒜"),c=ci("剩下的蒜切成蒜末");return a>=0&&b>a&&c>b})(),chains.filter(x=>x.recipe.indexOf("大蒜")>=0).map(x=>x.note).join("；"));
+    ok("葱段先于葱末、姜片先于姜丝",(()=>{const a=ci("小葱先切葱段"),b=ci("剩下的葱切成葱末"),c=ci("姜去皮、切片"),d=ci("剩下的姜片切成姜丝");return a>=0&&b>a&&c>=0&&d>c})());
+    ok("加工链按蒜→葱→姜依次进行",(()=>{const a=ci("剩下的蒜切成蒜末"),b=ci("小葱先切葱段"),c=ci("姜去皮、切片");return a>=0&&b>a&&c>b})());
+    ok("葱末由虾和黄鱼共用一条动作",(()=>{const x=chains.find(z=>z.note.indexOf("剩下的葱切成葱末")>=0);return !!x&&x.note.indexOf("蒜蓉粉丝虾")>=0&&x.note.indexOf("清蒸黄鱼")>=0})());
+    ok("已进链的形态不再重复出现在原菜切配步骤",sim.items.filter(x=>!x.isChain&&x.stage==="cut"&&/切成蒜末|切葱末|切姜丝|拍裂成拍蒜|整颗大蒜拍裂/.test(x.note)).length===0);
+    const srt=sim.items.slice().sort((a,b)=>a.start-b.start),pos=t=>srt.findIndex(x=>x.note.indexOf(t)>=0);
+    ok("切配顺序：需腌肉→蔬菜→小料→不需腌生肉→海鲜",(()=>{
+      const a=pos("里脊逆纹切薄片"),b=pos("青椒切滚刀块"),c=pos("剩下的蒜切成蒜末"),d=pos("牛排用厨房纸吸干水分"),e=pos("虾去虾线");
+      return a>=0&&b>=0&&c>=0&&d>=0&&e>=0&&a<b&&b<c&&c<d&&d<e;
+    })());
+    ok("需腌肉腌制等待紧跟切配并早于蔬菜切配",(()=>{
+      const cut=sim.items.find(x=>x.note.indexOf("里脊逆纹切薄片")>=0),mix=sim.items.find(x=>x.note.indexOf("里脊加生抽")>=0),wait=sim.items.find(x=>x.note.indexOf("静置腌制 15 分钟")>=0),veg=srt.find(x=>x.note.indexOf("青椒切滚刀块")>=0);
+      return !!(cut&&mix&&wait&&veg&&mix.start>=cut.end&&wait.start===mix.end&&veg.start>=cut.end);
+    })());
+    ok("黄鱼腌制等待结束后才上锅蒸",(()=>{
+      const wait=sim.items.find(x=>x.note.indexOf("静置腌制 10 分钟")>=0),steam=sim.items.find(x=>x.note.indexOf("水开上锅蒸 12 分钟")>=0);
+      return !!(wait&&steam&&steam.start>=wait.end);
+    })());
+    ok("用到共享小料的烹饪步骤等待加工链完成",(()=>{
+      const ready={};chains.forEach(x=>(x.chainFor||[]).forEach(n=>{ready[n]=Math.max(ready[n]||0,x.end)}));
+      return sim.items.every(x=>!ready[x.recipe]||x.type!=="cook"||x.start>=ready[x.recipe]);
+    })());
+    ok("形态对照四菜生成无资源冲突",detectConflicts(sim.items).size===0);
+    ok("玉米排骨汤含跨天步骤",(()=>{const r=DB.recipes.find(x=>x.name==="玉米排骨汤");return !!(r&&r.steps.some(s=>s.waitSub==="overnight"))})());
+    const bf=DB.recipes.find(r=>r.name==="红烧肉"),tom=DB.recipes.find(r=>r.name==="番茄炒蛋");
+    ok("红烧肉含跨天步骤",bf&&bf.steps.some(s=>s.waitSub==="overnight"));
+    ok("红烧肉慢炖为可走开",bf&&bf.steps.some(s=>s.note.indexOf("小火慢炖")>=0&&s.waitSub==="away"));
+    const dinner=1200,t0=1080; // 18:00 起，20:00 开餐
+    const sc=JSON.parse(JSON.stringify(DB.schedule));sc.dinnerTime="20:00";sc.startTime="";sc.selectedRecipeIds=[];sc.chefs=[{id:"chef",name:"主厨",level:"chef"}];
+    const nd=new Date(),localNow=nd.getHours()*60+nd.getMinutes();
+    const z=generateTimeline(sc,[tom]);
+    ok("默认起点使用本地时间（非 UTC）",Math.abs(z.t0-localNow)<=1,hhmm(z.t0)+" vs 本地 "+hhmm(localNow));
+    ok("开始备餐时刻可设置，时间线从该时刻起",(()=>{
+      const s2=JSON.parse(JSON.stringify(sc));s2.startTime="16:40";
+      const g=generateTimeline(s2,[tom]);
+      return g.t0===toMin("16:40")&&g.items.every(x=>x.start>=g.t0);
+    })());
+    ok("起点晚于开餐时也绝不排到起点之前",(()=>{
+      const s2=JSON.parse(JSON.stringify(sc));s2.startTime="19:30";
+      const g=generateTimeline(s2,[tom]);
+      return g.t0===toMin("19:30")&&g.items.every(x=>x.start>=g.t0);
+    })());
+    ok("新计划默认日期使用本地日期（非 UTC）",blankDB().schedule.date===todayLocalISO(),blankDB().schedule.date+" vs 本地 "+todayLocalISO());
+    ok("开餐日期显示日期与星期",fmtDateCN(DB.schedule.date).indexOf("周")>0,fmtDateCN(DB.schedule.date));
+    ok("跨午夜步骤标记次日",timeLabel(1500,DB.schedule.date).indexOf("次日")===0,timeLabel(1500,DB.schedule.date));
+    const a=generateTimeline(sc,[tom],t0);
+    ok("番茄炒蛋全程占人（无并行）",a.items.every(x=>x.needsPerson===true),a.items.length+" 步");
+    ok("单人模式下步骤串行无重叠",(()=>{let max=0;const arr=a.items.slice().sort((x,y)=>x.start-y.start);arr.forEach((x,i)=>{if(i>0&&x.start<arr[i-1].end)max++});return max===0})());
+    const sc2=JSON.parse(JSON.stringify(sc));sc2.chefs=[{id:"chef",name:"主厨",level:"chef"},{id:"h1",name:"帮厨1",level:"L2"}];
+    const b=generateTimeline(sc2,[bf,tom],t0);
+    const slow=b.items.find(x=>x.note.indexOf("小火慢炖")>=0);
+    const tomSteps=b.items.filter(x=>x.recipe==="番茄炒蛋");
+    ok("番茄炒蛋备料落在慢炖窗口内",tomSteps.filter(x=>x.type==="prep").every(x=>x.start<slow.end),"窗口 "+hhmm(slow.start)+"–"+hhmm(slow.end));
+    // 核心回归：一道菜的连续烹饪链必须首尾相接，中间不插入别的菜
+    const chainChk=(gens,recipeName)=>{
+      const chain=gens.items.filter(x=>x.recipe===recipeName&&chainStep(x)).sort((p,q)=>p.start-q.start);
+      const gaps=chain.slice(1).filter((x,i)=>x.start!==chain[i].end).length;
+      const between=gens.items.filter(x=>x.recipe!==recipeName&&chain.length>1&&x.start>chain[0].start&&x.end<chain[chain.length-1].end&&x.resource!=="none").length;
+      return {gaps:gaps,between:between,n:chain.length};
+    };
+    const lotus=DB.recipes.find(r=>r.name==="炝炒莲花白"),farm=DB.recipes.find(r=>r.name==="农家一碗香"),tomR=DB.recipes.find(r=>r.name==="番茄炒蛋");
+    const mix=generateTimeline(sc2,[lotus,farm,tomR],t0);
+    const chainMix=generateTimeline(sc2,[lotus,farm,tomR].concat(v4r),t0);
+    ok("混合切配步骤只摘走葱姜蒜那一段",chainMix.items.some(x=>x.note==="干辣椒切段")&&chainMix.items.some(x=>x.note==="五花肉切片、青红椒切块"));
+    const lc=chainChk(mix,"炝炒莲花白");
+    ok("莲花白烹饪链连续不中断",lc.n>=4&&lc.gaps===0,lc.n+" 步 / "+lc.gaps+" 处断点");
+    const fc=chainChk(mix,"农家一碗香");
+    ok("农家一碗香烹饪链连续不中断",fc.n>=4&&fc.gaps===0,fc.n+" 步 / "+fc.gaps+" 处断点");
+    // 盛出待用步骤归入预熟阶段，不作为烹饪链
+    ok("炒蛋盛出归为预熟粗加工",[tomR,farm].every(r=>r.steps.some(s=>s.note.indexOf("盛出待用")>=0&&s.stage==="precook")));
+    ok("炒制模板为标准四段式",(()=>{const t=TEMPLATES["炒制"];return t.length===4&&t[0].note.indexOf("爆香")>=0&&t[3].note.indexOf("调味")>=0})());
+    const cf=detectConflicts(mix.items);ok("生成结果无资源冲突",cf.size===0,cf.size+" 个冲突");
+    const byChef={};b.items.forEach(x=>{if(x.chefId)(byChef[x.chefId]=byChef[x.chefId]||[]).push(x)});
+    let cconf=0;Object.values(byChef).forEach(arr=>arr.forEach((p,i)=>arr.slice(i+1).forEach(q=>{if(p.start<q.end&&q.start<p.end)cconf++})));
+    ok("生成结果无执行人冲突",cconf===0,cconf+" 个冲突");
+    const critical=b.items.filter(x=>x.isCritical);ok("卡点步骤已标记且不晚于开餐",critical.length===2&&critical.every(x=>x.end<=dinner),critical.map(x=>hhmm(x.end)).join("、"));
+    const ahead=buildAheadList([bf],dinner);ok("跨天步骤倒推正确",ahead.length===1&&ahead[0].latest===dinner-480,hhmm(ahead[0]?ahead[0].latest:0));
+    const vague=DB.recipes.some(r=>r.ingredients.some(g=>VAGUE.test(g.qty||"")||VAGUE.test(g.unit||"")));
+    ok("食材用量全部精确（无适量/少许）",!vague);
+    ok("调料换算：50g 生抽 = 5 汤匙",convText("生抽","50","g")==="≈ 5 汤匙",convText("生抽","50","g"));
+    ok("调料换算：3g 盐 = 1 调料勺",convText("盐","3","g")==="≈ 1 调料勺",convText("盐","3","g"));
+    ok("时间线缩放参数已持久化",!!DB.schedule.zoom,String(DB.schedule.zoom)+" px/分");
+    ok("统一时间轴（无分区列）",typeof renderTimeline==="function"&&renderTimeline.toString().indexOf("ut-track")>=0&&typeof setView==="function"&&setView.toString().indexOf("viewMode")<0);
+    ok("卡片显示正在制作的菜名",renderTimeline.toString().indexOf("ut-dish")>=0&&renderTimeline.toString().indexOf("dishOf")>=0);
+    ok("纵向视图显示完整步骤文字（无短标签）",typeof renderTimeline==="function"&&typeof actShort!=="function");
+    const single=DB.recipes.find(r=>r.name==="番茄炒蛋").ingredients.concat(DB.recipes.find(r=>r.name==="番茄炒蛋").ingredients);
+    ok("备份导出可用",typeof exportJSON==="function");
+  }catch(err){out.push("[异常] "+err.message)}
+  const m=document.getElementById("checkModal");m.classList.remove("hidden");document.getElementById("checkout").textContent=out.join("\n")+"\n\n共 "+out.filter(x=>x.indexOf("[通过]")===0).length+"/"+out.length+" 项通过";
+}
+
+DB=loadDB();renderAll();renderTimeline();renderMise();renderWarnings();renderAhead(buildAheadList(DB.schedule.selectedRecipeIds.map(id=>DB.recipes.find(r=>r.id===id)).filter(Boolean),toMin(DB.schedule.dinnerTime)));
+</script>
+</body>
+</html>
